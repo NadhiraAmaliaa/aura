@@ -8,16 +8,19 @@ use App\Models\LeaveRequest;
 use App\Models\NonWorkingDay;
 use App\Models\User;
 use App\Models\WorkingHour;
+use Illuminate\Contracts\Pagination\LengthAwarePaginator;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 
 /**
  * Read-only dashboard data for a single intern's attendance.
  *
- * Produces the two pieces the mobile attendance dashboard needs:
+ * Produces the pieces the mobile attendance screens need:
  *  - the "today" snapshot (working hours, today's record and any approved
- *    leave covering today), and
- *  - a monthly recap (present / late / permission / sick / dinas / absent).
+ *    leave covering today),
+ *  - a monthly recap (present / late / permission / sick / dinas / absent), and
+ *  - the paginated history of existing records on working days.
  *
  * All attendance business rules (working days, non-working days, late status)
  * live in the models; this service only reads and aggregates them. It performs
@@ -132,6 +135,31 @@ class InternAttendanceSummaryService
     }
 
     /**
+     * Paginate the user's existing attendance records, most recent first.
+     *
+     * Only records that fall on a working day (same rule as the monthly recap)
+     * are listed; working days without a record are never synthesised. When a
+     * [month] is given the list is limited to that calendar month. Both filters
+     * are applied before pagination so the page totals describe the filtered
+     * set.
+     */
+    public function history(User $user, ?Carbon $month, int $perPage): LengthAwarePaginator
+    {
+        $query = Attendance::query()->where('user_id', $user->id);
+
+        if ($month !== null) {
+            // whereDate keeps both bounds inclusive however the driver stores
+            // the date column (plain date on SQL Server, datetime text on SQLite).
+            $query->whereDate('attendance_date', '>=', $month->copy()->startOfMonth()->toDateString())
+                ->whereDate('attendance_date', '<=', $month->copy()->endOfMonth()->toDateString());
+        }
+
+        $query->whereNotIn('id', $this->nonWorkingDayRecordIds(clone $query));
+
+        return $query->orderByDesc('attendance_date')->paginate($perPage);
+    }
+
+    /**
      * Attendances for the user in the range, keyed by date string.
      *
      * @return Collection<string, Attendance>
@@ -142,6 +170,39 @@ class InternAttendanceSummaryService
             ->whereBetween('attendance_date', [$start->toDateString(), $end->toDateString()])
             ->get()
             ->keyBy(fn (Attendance $a): string => $a->attendance_date->toDateString());
+    }
+
+    /**
+     * IDs of the candidate records that fall on a non-working day.
+     *
+     * The working-day rule needs the configured calendar plus registered
+     * holidays, which cannot be expressed portably in SQL, so the candidates'
+     * dates are loaded (id + date only) and checked in memory with the same
+     * helpers as the monthly recap. Excluding by id keeps the final query
+     * independent of how the date column is stored.
+     *
+     * @param  Builder<Attendance>  $candidates
+     * @return array<int, int>
+     */
+    private function nonWorkingDayRecordIds(Builder $candidates): array
+    {
+        /** @var Collection<int, Carbon> $dates */
+        $dates = $candidates->pluck('attendance_date', 'id');
+
+        if ($dates->isEmpty()) {
+            return [];
+        }
+
+        // The upper bound is padded by a day: holidaySet() compares plain date
+        // strings, which misses the last day where the driver stores dates as
+        // datetime text (SQLite). Extra entries are harmless; only dates inside
+        // the candidate range are looked up.
+        $holidays = $this->holidaySet($dates->min(), $dates->max()->copy()->addDay());
+
+        return $dates
+            ->reject(fn (Carbon $date): bool => $this->isWorkingDay($date, $holidays))
+            ->keys()
+            ->all();
     }
 
     /**
