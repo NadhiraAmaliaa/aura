@@ -30,8 +30,6 @@ class NonWorkingDay extends Model
 
     public const TYPE_COLLECTIVE_LEAVE = 'collective_leave';
 
-    public const TYPE_COMPANY_HOLIDAY = 'company_holiday';
-
     /**
      * Get the attributes that should be cast.
      *
@@ -78,7 +76,6 @@ class NonWorkingDay extends Model
         return [
             self::TYPE_NATIONAL_HOLIDAY => 'Hari Libur Nasional',
             self::TYPE_COLLECTIVE_LEAVE => 'Cuti Bersama',
-            self::TYPE_COMPANY_HOLIDAY => 'Libur Perusahaan',
         ];
     }
 

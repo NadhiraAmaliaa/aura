@@ -10,7 +10,7 @@
 - Interns belong to an `InternProgram` (cohort or batch).
 - `Attendance` records daily presence/absence per intern, with timestamps and status.
 - `LeaveRequest` represents internship leave applications tied to interns and approved/handled by users.
-- `NonWorkingDay` stores public holidays or organization non-working dates affecting attendance calculations.
+- `NonWorkingDay` stores registered holidays affecting attendance calculations. Two types are supported: Hari Libur Nasional (`national_holiday`) and Cuti Bersama (`collective_leave`).
 - `User` represents system users (admins, approvers) and may also represent interns if implemented that way.
 
 **Inferred Tables & Key Fields**
@@ -111,7 +111,7 @@
         - `id` (PK)
         - `date` (date, unique)
         - `name` (string)
-        - `type` (enum: `national_holiday`, `collective_leave`, `company_holiday`)
+        - `type` (supported: `national_holiday` = Hari Libur Nasional, `collective_leave` = Cuti Bersama; the column's enum constraint still permits the retired `company_holiday`, which the application no longer accepts)
         - `created_at`, `updated_at`
 
     **Relationships (from models & migrations)**

@@ -75,8 +75,8 @@ class LeaveRequest extends Model
      * Calculate the number of working days (HK) within a date range.
      *
      * Only valid working days are counted: weekends (Saturday and Sunday) and
-     * any registered non-working day (national holiday, collective leave or
-     * company holiday) are skipped. The working-day configuration is reused so
+     * any registered non-working day (national holiday or collective leave) are
+     * skipped. The working-day configuration is reused so
      * the result stays consistent with attendance handling.
      */
     public static function calculateWorkingDays(Carbon $start, Carbon $end): int

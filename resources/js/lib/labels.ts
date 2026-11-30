@@ -54,7 +54,6 @@ export const leaveStatusBadge: Record<LeaveStatus, string> = {
 export const nonWorkingDayTypeLabels: Record<NonWorkingDayType, string> = {
     national_holiday: "Hari Libur Nasional",
     collective_leave: "Cuti Bersama",
-    company_holiday: "Libur Perusahaan",
 };
 
 export const dayOfWeekLabels: Record<number, string> = {

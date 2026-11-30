@@ -172,10 +172,7 @@ export interface LeaveRequest {
     approver?: User | null;
 }
 
-export type NonWorkingDayType =
-    | "national_holiday"
-    | "collective_leave"
-    | "company_holiday";
+export type NonWorkingDayType = "national_holiday" | "collective_leave";
 
 export interface NonWorkingDay {
     id: number;

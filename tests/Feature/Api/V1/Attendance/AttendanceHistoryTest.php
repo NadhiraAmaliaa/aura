@@ -270,7 +270,7 @@ class AttendanceHistoryTest extends TestCase
 
         NonWorkingDay::factory()->create([
             'date' => '2026-07-06',
-            'type' => NonWorkingDay::TYPE_COMPANY_HOLIDAY,
+            'type' => NonWorkingDay::TYPE_COLLECTIVE_LEAVE,
         ]);
 
         $this->record($user, '2026-07-01');
