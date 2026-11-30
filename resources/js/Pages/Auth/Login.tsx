@@ -1,15 +1,17 @@
 import "../../../css/login.css";
 import { Head, useForm } from "@inertiajs/react";
 import { FormEventHandler, useState } from "react";
+import { useAssetUrl } from "@/lib/asset";
 
 // Existing project background, kept as-is.
 const HERO_IMAGE =
     "https://images.unsplash.com/photo-1711192702535-eac61a78ecb0?q=80&w=1153&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D";
 
-const ASSET = "/images/login";
+const ASSET = "images/login";
 
 export default function Login({ status }: { status?: string }) {
     const [showPassword, setShowPassword] = useState(false);
+    const asset = useAssetUrl();
 
     const { data, setData, post, processing, errors, reset } = useForm({
         login_as: "admin",
@@ -36,12 +38,12 @@ export default function Login({ status }: { status?: string }) {
                         {/* Decorative layers (desktop only) */}
                         <img
                             alt=""
-                            src={`${ASSET}/leaf-top.png`}
+                            src={asset(`${ASSET}/leaf-top.png`)}
                             className="aura-login__decor aura-login__leaf-top"
                         />
                         <img
                             alt=""
-                            src={`${ASSET}/leaf-right.png`}
+                            src={asset(`${ASSET}/leaf-right.png`)}
                             className="aura-login__decor aura-login__leaf-right"
                         />
 
@@ -56,7 +58,7 @@ export default function Login({ status }: { status?: string }) {
 
                         <img
                             alt=""
-                            src={`${ASSET}/leaf-divider.png`}
+                            src={asset(`${ASSET}/leaf-divider.png`)}
                             className="aura-login__decor aura-login__leaf-divider"
                         />
 
@@ -64,7 +66,7 @@ export default function Login({ status }: { status?: string }) {
                             <div className="aura-login__brand">
                                 <img
                                     alt="PTPN I"
-                                    src="/images/logos/logo-ptpn.png"
+                                    src={asset("images/logos/logo-ptpn.png")}
                                 />
                                 <span>ptpn1</span>
                             </div>
@@ -111,7 +113,7 @@ export default function Login({ status }: { status?: string }) {
                         <section className="aura-login__panel">
                             <img
                                 alt="Aura"
-                                src={`${ASSET}/aura-logo.png`}
+                                src={asset(`${ASSET}/aura-logo.png`)}
                                 className="aura-login__logo"
                             />
                             <p className="aura-login__tagline">

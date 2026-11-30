@@ -1,6 +1,7 @@
 import Dropdown from "@/Components/Dropdown";
 import FlashToaster from "@/Components/FlashToaster";
 import MaterialIcon from "@/Components/MaterialIcon";
+import { useAssetUrl } from "@/lib/asset";
 import { AuthUser, PageProps } from "@/types";
 import { Link, usePage } from "@inertiajs/react";
 import { PropsWithChildren, ReactNode, useCallback, useState } from "react";
@@ -228,6 +229,7 @@ export default function AuthenticatedLayout({
     children,
 }: PropsWithChildren<{ header?: ReactNode }>) {
     const user = usePage<PageProps>().props.auth.user as AuthUser;
+    const asset = useAssetUrl();
     const [sidebarOpen, setSidebarOpen] = useState(false);
 
     // Preserve the sidebar scroll position across Inertia navigations so it
@@ -279,7 +281,7 @@ export default function AuthenticatedLayout({
                         aria-label="Aura"
                     >
                         <img
-                            src="/images/logos/logo-aura-white.png"
+                            src={asset("images/logos/logo-aura-white.png")}
                             alt="Aura"
                             className="h-10 w-auto sm:h-12"
                         />

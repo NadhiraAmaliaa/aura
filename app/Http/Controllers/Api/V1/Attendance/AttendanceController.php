@@ -8,7 +8,6 @@ use App\Http\Requests\Api\V1\Attendance\CheckInRequest;
 use App\Http\Requests\Api\V1\Attendance\CheckOutRequest;
 use App\Http\Resources\Api\V1\Attendance\AttendanceLocationResource;
 use App\Http\Resources\Api\V1\Attendance\AttendanceResource;
-use App\Models\Attendance;
 use App\Models\AttendanceLocation;
 use App\Services\AttendanceCaptureContext;
 use App\Services\AttendanceService;
@@ -63,7 +62,9 @@ class AttendanceController extends Controller
     /**
      * Return the intern's attendance records, most recent first, paginated.
      *
-     * Accepts an optional `page` query parameter (Laravel's paginator handles
+     * Only existing records on working days are listed. Accepts an optional
+     * `month=YYYY-MM` filter (parsed like the dashboard's; omitted means all
+     * months), an optional `page` query parameter (Laravel's paginator handles
      * it) and a `per_page` value clamped to a sane range. The response wraps
      * the items with a compact pagination block the mobile client can page on.
      */
@@ -71,12 +72,17 @@ class AttendanceController extends Controller
     {
         $user = $request->user();
 
+        // Read from the query string only. Omitted or blank means no month
+        // filter; any other value is resolved like the dashboard's month
+        // (malformed falls back to the current month).
+        $monthQuery = $request->query('month');
+        $month = $monthQuery === null || (is_string($monthQuery) && trim($monthQuery) === '')
+            ? null
+            : $this->resolveMonth($monthQuery);
+
         $perPage = $this->resolvePerPage($request->query('per_page'));
 
-        $records = Attendance::query()
-            ->where('user_id', $user->id)
-            ->orderByDesc('attendance_date')
-            ->paginate($perPage);
+        $records = $this->summary->history($user, $month, $perPage);
 
         return response()->json([
             'data' => [
@@ -206,15 +212,15 @@ class AttendanceController extends Controller
     /**
      * Resolve the recap month from a `YYYY-MM` string, falling back to the
      * current month when the value is missing or malformed.
+     *
+     * The month is built from its explicit year and month on day 1. Parsing
+     * with `createFromFormat('Y-m')` would borrow today's day-of-month and
+     * overflow on the 29th-31st (e.g. "2026-02" on 30 Jan became March).
      */
     private function resolveMonth(mixed $value): Carbon
     {
-        if (is_string($value) && preg_match('/^\d{4}-\d{2}$/', $value) === 1) {
-            try {
-                return Carbon::createFromFormat('Y-m', $value)->startOfMonth();
-            } catch (\Throwable) {
-                // Fall through to the current month on an invalid date.
-            }
+        if (is_string($value) && preg_match('/^(\d{4})-(0[1-9]|1[0-2])$/', $value, $matches) === 1) {
+            return Carbon::create((int) $matches[1], (int) $matches[2], 1)->startOfMonth();
         }
 
         return Carbon::today()->startOfMonth();
