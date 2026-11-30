@@ -125,8 +125,12 @@
             <td>
                 <div class="sign-title">Mengetahui,</div>
                 <div class="sign-space"></div>
-                <div class="sign-name">(&nbsp;.......................................&nbsp;)</div>
-                <div class="sign-role">Petugas / SDM</div>
+                @if($mentorName)
+                    <div class="sign-name">{{ $mentorName }}</div>
+                @else
+                    <div class="sign-name">(&nbsp;.......................................&nbsp;)</div>
+                @endif
+                <div class="sign-role">Mentor</div>
             </td>
             <td>
                 <div class="sign-title">Hormat saya,</div>
