@@ -24,7 +24,7 @@ class StoreNonWorkingDayRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'date' => ['required', 'date', 'unique:non_working_days,date'],
+            'date' => ['required', 'date_format:Y-m-d', 'unique:non_working_days,date'],
             'name' => ['required', 'string', 'max:255'],
             'type' => ['required', Rule::in(array_keys(NonWorkingDay::typeLabels()))],
         ];
@@ -39,6 +39,7 @@ class StoreNonWorkingDayRequest extends FormRequest
     {
         return [
             'date.required' => 'Tanggal wajib diisi.',
+            'date.date_format' => 'Format tanggal tidak valid.',
             'date.unique' => 'Tanggal tersebut sudah terdaftar sebagai hari libur.',
             'name.required' => 'Nama hari libur wajib diisi.',
             'type.required' => 'Jenis hari libur wajib dipilih.',

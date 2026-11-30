@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\SerializesDateOnlyAttributes;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -11,6 +12,8 @@ class NonWorkingDay extends Model
 {
     /** @use HasFactory<\Database\Factories\NonWorkingDayFactory> */
     use HasFactory;
+
+    use SerializesDateOnlyAttributes;
 
     /**
      * The attributes that are mass assignable.
@@ -40,6 +43,17 @@ class NonWorkingDay extends Model
         return [
             'date' => 'date',
         ];
+    }
+
+    /**
+     * The holiday is a calendar date, serialized as `Y-m-d` so the edit dialog
+     * shows and re-submits it unchanged.
+     *
+     * @return array<int, string>
+     */
+    protected function dateOnlyAttributes(): array
+    {
+        return ['date'];
     }
 
     /**

@@ -95,7 +95,19 @@ export function formatDate(value: string | null | undefined): string {
         return "-";
     }
 
-    const date = new Date(value);
+    // A plain calendar date ("YYYY-MM-DD") is shown exactly as sent, with no
+    // timezone conversion. Full timestamps keep using the viewer's local time.
+    const plainDate = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
+
+    const date = plainDate
+        ? new Date(
+              Date.UTC(
+                  Number(plainDate[1]),
+                  Number(plainDate[2]) - 1,
+                  Number(plainDate[3]),
+              ),
+          )
+        : new Date(value);
 
     if (Number.isNaN(date.getTime())) {
         return value;
@@ -105,6 +117,7 @@ export function formatDate(value: string | null | undefined): string {
         day: "2-digit",
         month: "long",
         year: "numeric",
+        ...(plainDate ? { timeZone: "UTC" } : {}),
     });
 }
 

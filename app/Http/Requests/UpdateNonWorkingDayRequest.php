@@ -26,12 +26,26 @@ class UpdateNonWorkingDayRequest extends FormRequest
         return [
             'date' => [
                 'required',
-                'date',
+                'date_format:Y-m-d',
                 Rule::unique('non_working_days', 'date')->ignore($this->route('nonWorkingDay')),
             ],
             'name' => ['required', 'string', 'max:255'],
             'type' => ['required', Rule::in(array_keys(NonWorkingDay::typeLabels()))],
         ];
+    }
+
+    /**
+     * Prepare the data for validation.
+     *
+     * A date left empty or omitted keeps the registered holiday date.
+     */
+    protected function prepareForValidation(): void
+    {
+        $day = $this->route('nonWorkingDay');
+
+        if (blank($this->input('date')) && $day->date !== null) {
+            $this->merge(['date' => $day->date->toDateString()]);
+        }
     }
 
     /**
@@ -43,6 +57,7 @@ class UpdateNonWorkingDayRequest extends FormRequest
     {
         return [
             'date.required' => 'Tanggal wajib diisi.',
+            'date.date_format' => 'Format tanggal tidak valid.',
             'date.unique' => 'Tanggal tersebut sudah terdaftar sebagai hari libur.',
             'name.required' => 'Nama hari libur wajib diisi.',
             'type.required' => 'Jenis hari libur wajib dipilih.',

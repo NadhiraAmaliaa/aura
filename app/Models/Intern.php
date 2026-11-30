@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\SerializesDateOnlyAttributes;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -12,6 +13,7 @@ class Intern extends Model
 {
     /** @use HasFactory<\Database\Factories\InternFactory> */
     use HasFactory;
+    use SerializesDateOnlyAttributes;
     use SoftDeletes;
 
     /**
@@ -77,6 +79,17 @@ class Intern extends Model
             'end_date' => 'date',
             'division_id' => 'integer',
         ];
+    }
+
+    /**
+     * The internship period is a pair of calendar dates, serialized as `Y-m-d`
+     * so the edit form shows and re-submits them unchanged.
+     *
+     * @return array<int, string>
+     */
+    protected function dateOnlyAttributes(): array
+    {
+        return ['start_date', 'end_date'];
     }
 
     /**
