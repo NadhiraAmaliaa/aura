@@ -12,9 +12,9 @@ class EnsureInternIsActive
     /**
      * Ensure an authenticated intern still has an active internship.
      *
-     * This runs on every intern-portal request, so a status change made by an
-     * administrator (deactivation / completion) or the natural end of the
-     * internship period takes effect on the intern's next request: the session
+     * This runs on every intern-portal request, so an end date changed by an
+     * administrator (early termination) or the natural end of the internship
+     * period takes effect on the intern's next request: the session
      * is terminated and the intern is returned to the login screen with an
      * explanation. Interns whose period has not started yet are still allowed
      * in (attendance itself is blocked separately until the start date).

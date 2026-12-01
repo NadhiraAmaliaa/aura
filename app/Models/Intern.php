@@ -17,18 +17,20 @@ class Intern extends Model
     use SoftDeletes;
 
     /**
-     * Internship participation statuses.
+     * Internship participation statuses: Akan Datang, Aktif and Selesai.
      *
-     * Only INACTIVE is set manually by an administrator as an override that
-     * disables the intern regardless of the calendar. The remaining statuses
-     * are derived automatically from the internship dates (see effectiveStatus)
-     * at read time, so the stored column never needs to be maintained by hand.
+     * The status is determined exclusively by the registered internship dates
+     * (see effectiveStatus) at read time; extensions and early terminations
+     * are made by updating those dates. There is no manual deactivation.
+     *
+     * The stored `status` column is only a snapshot written when the intern is
+     * saved and is not kept up to date automatically, so no decision reads it.
+     * Older rows may still hold `inactive` from the removed manual
+     * deactivation; that value is ignored as well.
      */
     public const STATUS_UPCOMING = 'upcoming';
 
     public const STATUS_ACTIVE = 'active';
-
-    public const STATUS_INACTIVE = 'inactive';
 
     public const STATUS_COMPLETED = 'completed';
 
@@ -57,9 +59,8 @@ class Intern extends Model
      * The accessors to append to the model's array / JSON form.
      *
      * Exposing the date-derived status means the UI always reflects the
-     * calendar (and the server clock) instead of the stored column, which only
-     * gets realigned by the daily schedule and can therefore lag behind on the
-     * day a period starts or ends.
+     * calendar (and the server clock) instead of the stored column, which is
+     * only written when the intern is saved and therefore goes stale.
      *
      * @var array<int, string>
      */
@@ -96,8 +97,7 @@ class Intern extends Model
      * The date-derived status surfaced to the UI.
      *
      * Always computed from the dates against the server clock so it stays
-     * accurate even when the stored column has not yet been realigned by the
-     * daily schedule.
+     * accurate even though the stored column is not updated automatically.
      */
     public function getEffectiveStatusAttribute(): string
     {
@@ -107,9 +107,9 @@ class Intern extends Model
     /**
      * Scope a query to interns that are currently active on the given date.
      *
-     * Active means not manually deactivated and the date falls within the
-     * internship period. Expressed with the query builder only (no raw SQL) so
-     * it stays portable across SQL Server, MySQL and SQLite.
+     * Active means the date falls within the internship period. Expressed with
+     * the query builder only (no raw SQL) so it stays portable across SQL
+     * Server, MySQL and SQLite.
      *
      * @param  \Illuminate\Database\Eloquent\Builder<Intern>  $query
      * @return \Illuminate\Database\Eloquent\Builder<Intern>
@@ -119,7 +119,6 @@ class Intern extends Model
         $date = ($date ?? Carbon::today())->copy()->startOfDay();
 
         return $query
-            ->where('status', '!=', self::STATUS_INACTIVE)
             ->where(function ($q) use ($date): void {
                 $q->whereNull('start_date')->orWhereDate('start_date', '<=', $date);
             })
@@ -129,8 +128,8 @@ class Intern extends Model
     }
 
     /**
-     * Scope a query to interns whose period has ended on or before the given
-     * date and that are not manually deactivated (i.e. completed).
+     * Scope a query to interns whose period has ended before the given date
+     * (i.e. completed).
      *
      * @param  \Illuminate\Database\Eloquent\Builder<Intern>  $query
      * @return \Illuminate\Database\Eloquent\Builder<Intern>
@@ -140,14 +139,13 @@ class Intern extends Model
         $date = ($date ?? Carbon::today())->copy()->startOfDay();
 
         return $query
-            ->where('status', '!=', self::STATUS_INACTIVE)
             ->whereNotNull('end_date')
             ->whereDate('end_date', '<', $date);
     }
 
     /**
      * Scope a query to interns whose period has not started yet on the given
-     * date and that are not manually deactivated (i.e. upcoming).
+     * date (i.e. upcoming).
      *
      * @param  \Illuminate\Database\Eloquent\Builder<Intern>  $query
      * @return \Illuminate\Database\Eloquent\Builder<Intern>
@@ -157,29 +155,16 @@ class Intern extends Model
         $date = ($date ?? Carbon::today())->copy()->startOfDay();
 
         return $query
-            ->where('status', '!=', self::STATUS_INACTIVE)
             ->whereNotNull('start_date')
             ->whereDate('start_date', '>', $date);
     }
 
     /**
-     * Scope a query to interns that are manually deactivated.
-     *
-     * @param  \Illuminate\Database\Eloquent\Builder<Intern>  $query
-     * @return \Illuminate\Database\Eloquent\Builder<Intern>
-     */
-    public function scopeInactive(\Illuminate\Database\Eloquent\Builder $query): \Illuminate\Database\Eloquent\Builder
-    {
-        return $query->where('status', self::STATUS_INACTIVE);
-    }
-
-    /**
      * Scope a query to interns that may access the intern portal on the given
-     * date: not manually deactivated and whose period has not ended. This is
-     * the query-level mirror of {@see canAccessPortal()} and therefore includes
-     * both upcoming and active interns while excluding completed/ended and
-     * deactivated ones. Uses the query builder only (no raw SQL) so it stays
-     * portable across SQL Server, MySQL and SQLite.
+     * date: those whose period has not ended. This is the query-level mirror of
+     * {@see canAccessPortal()} and therefore includes both upcoming and active
+     * interns while excluding completed ones. Uses the query builder only (no
+     * raw SQL) so it stays portable across SQL Server, MySQL and SQLite.
      *
      * @param  \Illuminate\Database\Eloquent\Builder<Intern>  $query
      * @return \Illuminate\Database\Eloquent\Builder<Intern>
@@ -189,36 +174,21 @@ class Intern extends Model
         $date = ($date ?? Carbon::today())->copy()->startOfDay();
 
         return $query
-            ->where('status', '!=', self::STATUS_INACTIVE)
             ->where(function ($q) use ($date): void {
                 $q->whereNull('end_date')->orWhereDate('end_date', '>=', $date);
             });
     }
 
     /**
-     * Whether an administrator has manually deactivated this intern.
-     *
-     * This is the single manual override; everything else is date-driven.
-     */
-    public function isInactive(): bool
-    {
-        return $this->status === self::STATUS_INACTIVE;
-    }
-
-    /**
      * The effective status of the internship for the given date.
      *
-     * A manual deactivation always wins. Otherwise the status is derived from
-     * the start and end dates so administrators never have to maintain it by
-     * hand. Because it is computed from the dates against the server clock, the
-     * value cannot be manipulated from the client.
+     * Derived exclusively from the registered start and end dates, so
+     * administrators never maintain it by hand. Because it is computed from the
+     * dates against the server clock, the value cannot be manipulated from the
+     * client. The stored column (including a legacy `inactive`) is ignored.
      */
     public function effectiveStatus(?Carbon $date = null): string
     {
-        if ($this->isInactive()) {
-            return self::STATUS_INACTIVE;
-        }
-
         if (! $this->hasStarted($date)) {
             return self::STATUS_UPCOMING;
         }
@@ -233,22 +203,17 @@ class Intern extends Model
     /**
      * Whether the intern may be archived (soft deleted).
      *
-     * Only finished (Selesai) or manually deactivated (Non Aktif) interns can
-     * be archived; upcoming (Akan Datang) and active (Aktif) participants must
-     * stay in the active list.
+     * Only finished (Selesai) interns can be archived; upcoming (Akan Datang)
+     * and active (Aktif) participants must stay in the active list. To archive
+     * someone who left early, update the registered end date first.
      */
     public function canBeArchived(?Carbon $date = null): bool
     {
-        return in_array(
-            $this->effectiveStatus($date),
-            [self::STATUS_COMPLETED, self::STATUS_INACTIVE],
-            true
-        );
+        return $this->effectiveStatus($date) === self::STATUS_COMPLETED;
     }
 
     /**
-     * Whether the internship is currently running (within the period and not
-     * manually deactivated).
+     * Whether the internship is currently running (within the period).
      */
     public function isActive(?Carbon $date = null): bool
     {
@@ -308,14 +273,13 @@ class Intern extends Model
     /**
      * Whether the intern may access the intern portal at all.
      *
-     * Access is denied once the account is deactivated or once the internship
-     * period has ended. Interns whose period has not started yet may still sign
-     * in (e.g. to view their schedule) but cannot record attendance until the
-     * start date.
+     * Access is denied once the internship period has ended. Interns whose
+     * period has not started yet may still sign in (e.g. to view their
+     * schedule) but cannot record attendance until the start date.
      */
     public function canAccessPortal(?Carbon $date = null): bool
     {
-        return ! $this->isInactive() && ! $this->hasEnded($date);
+        return ! $this->hasEnded($date);
     }
 
     /**
@@ -323,7 +287,7 @@ class Intern extends Model
      */
     public function canRecordAttendanceOn(?Carbon $date = null): bool
     {
-        return ! $this->isInactive() && $this->isWithinPeriod($date);
+        return $this->isWithinPeriod($date);
     }
 
     /**
@@ -331,7 +295,7 @@ class Intern extends Model
      */
     public function canSubmitLeave(?Carbon $date = null): bool
     {
-        return ! $this->isInactive() && ! $this->hasEnded($date);
+        return ! $this->hasEnded($date);
     }
 
     /**
@@ -341,10 +305,6 @@ class Intern extends Model
     public function attendanceBlockReason(?Carbon $date = null): ?string
     {
         $date ??= Carbon::today();
-
-        if ($this->isInactive()) {
-            return 'Akun magang Anda telah dinonaktifkan, sehingga tidak dapat melakukan absensi. Silakan hubungi administrator.';
-        }
 
         if (! $this->hasStarted($date)) {
             $when = $this->start_date ? ' (mulai '.$this->start_date->format('d-m-Y').')' : '';

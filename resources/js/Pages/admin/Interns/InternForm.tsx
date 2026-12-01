@@ -1,5 +1,4 @@
 import Autocomplete, { AutocompleteOption } from "@/Components/Autocomplete";
-import Checkbox from "@/Components/Checkbox";
 import InputError from "@/Components/InputError";
 import InputLabel from "@/Components/InputLabel";
 import MaterialIcon from "@/Components/MaterialIcon";
@@ -22,7 +21,6 @@ interface InternFormData {
     nim: string;
     start_date: string;
     end_date: string;
-    is_active: boolean;
     [key: string]: string | number | boolean;
 }
 
@@ -53,7 +51,6 @@ export default function InternForm({
             nim: intern?.nim ?? "",
             start_date: intern?.start_date ?? "",
             end_date: intern?.end_date ?? "",
-            is_active: intern ? intern.status !== "inactive" : true,
         });
 
     // The end date may not precede the start date. A cleared field keeps the
@@ -418,29 +415,6 @@ export default function InternForm({
                             }
                         />
                     </div>
-                </div>
-
-                <div className="mt-4 rounded-md border border-gray-200 bg-gray-50 p-4">
-                    <label className="flex items-start gap-3">
-                        <Checkbox
-                            checked={data.is_active}
-                            onChange={(e) =>
-                                setData("is_active", e.target.checked)
-                            }
-                        />
-                        <span className="text-sm">
-                            <span className="font-medium text-gray-800">
-                                Akun aktif
-                            </span>
-                            <span className="mt-0.5 block text-gray-500">
-                                Status magang (akan datang, aktif, selesai)
-                                dihitung otomatis dari tanggal mulai dan
-                                selesai. Nonaktifkan untuk mencabut akses
-                                peserta secara manual.
-                            </span>
-                        </span>
-                    </label>
-                    <InputError className="mt-2" message={errors.is_active} />
                 </div>
             </section>
 

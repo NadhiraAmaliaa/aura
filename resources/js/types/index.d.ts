@@ -96,7 +96,7 @@ export interface Division {
     is_active: boolean;
 }
 
-export type InternStatus = "upcoming" | "active" | "inactive" | "completed";
+export type InternStatus = "upcoming" | "active" | "completed";
 
 export interface Intern {
     id: number;

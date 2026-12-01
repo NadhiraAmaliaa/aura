@@ -33,8 +33,8 @@ class AuthController extends Controller
 
         $intern = $this->loadInternProfile($user)->intern;
 
-        // Authorization gate: only interns whose internship is neither
-        // deactivated nor finished may obtain a token. Upcoming interns are
+        // Authorization gate: only interns whose internship has not finished
+        // may obtain a token. Upcoming interns are
         // allowed in so they can see their (not-yet-started) portal.
         if ($intern === null || ! $intern->canAccessPortal()) {
             return response()->json([
@@ -167,10 +167,6 @@ class AuthController extends Controller
      */
     protected function portalBlockedReason(?Intern $intern): string
     {
-        if ($intern !== null && $intern->isInactive()) {
-            return 'Akun magang Anda telah dinonaktifkan. Silakan hubungi administrator.';
-        }
-
         if ($intern !== null && $intern->hasEnded()) {
             $when = $intern->end_date ? ' (berakhir '.$intern->end_date->format('d-m-Y').')' : '';
 

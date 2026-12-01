@@ -53,18 +53,7 @@ class StoreInternRequest extends FormRequest
             // timezone-qualified would be stored as a different day.
             'start_date' => ['required', 'date_format:Y-m-d'],
             'end_date' => ['required', 'date_format:Y-m-d', 'after_or_equal:start_date'],
-            'is_active' => ['boolean'],
         ];
-    }
-
-    /**
-     * Prepare the data for validation.
-     */
-    protected function prepareForValidation(): void
-    {
-        $this->merge([
-            'is_active' => $this->has('is_active') ? $this->boolean('is_active') : true,
-        ]);
     }
 
     /**

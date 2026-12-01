@@ -16,8 +16,8 @@ use Illuminate\Support\Collection;
  *
  * The report is presentation-oriented: for each date in the range it produces
  * one row per intern whose registered internship period covers that date
- * (optionally filtered by program and division). Account status (Non Aktif)
- * and archiving only control access; they never hide attendance history.
+ * (optionally filtered by program and division). Archiving and the stored
+ * status column (including a legacy `inactive`) never hide attendance history.
  * Records are grouped into reporting categories (WFO / WFH / Dinas / Izin /
  * Tidak Absen) rather than raw attendance statuses.
  *
@@ -157,9 +157,9 @@ class AttendanceReportService
 
     /**
      * Fetch interns whose internship overlaps the date range, optionally
-     * filtered. Deactivated and archived interns are included: reporting
-     * follows the registered internship dates only. Per-date filtering is done
-     * in PHP via isWithinInternship().
+     * filtered. Archived interns are included: reporting follows the
+     * registered internship dates only. Per-date filtering is done in PHP via
+     * isWithinInternship().
      *
      * @return Collection<int, Intern>
      */
@@ -184,8 +184,8 @@ class AttendanceReportService
 
     /**
      * Whether the date falls within the intern's registered internship period
-     * (in-memory check). Account status is deliberately ignored: a suspended
-     * intern's working days follow the normal attendance rules.
+     * (in-memory check). The stored status column is deliberately ignored;
+     * every working day in the period follows the normal attendance rules.
      */
     private function isWithinInternship(Intern $intern, Carbon $day): bool
     {

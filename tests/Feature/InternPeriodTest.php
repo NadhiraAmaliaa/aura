@@ -103,9 +103,10 @@ class InternPeriodTest extends TestCase
         ]);
         $this->assertSame(Intern::STATUS_COMPLETED, $completed->effectiveStatus());
 
-        // A manual deactivation always wins, regardless of the calendar.
-        $inactive = (new Intern)->forceFill($base + ['status' => Intern::STATUS_INACTIVE]);
-        $this->assertSame(Intern::STATUS_INACTIVE, $inactive->effectiveStatus());
+        // A legacy stored "inactive" (removed manual deactivation) is ignored:
+        // only the registered dates decide.
+        $legacy = (new Intern)->forceFill($base + ['status' => 'inactive']);
+        $this->assertSame(Intern::STATUS_ACTIVE, $legacy->effectiveStatus());
     }
 
     public function test_admin_interns_index_shows_effective_status_when_stored_column_is_stale(): void
@@ -181,17 +182,15 @@ class InternPeriodTest extends TestCase
             ->assertOk();
     }
 
-    public function test_inactive_intern_is_logged_out_of_portal(): void
+    public function test_legacy_inactive_status_no_longer_blocks_the_portal(): void
     {
-        // A manual deactivation is the only status override that blocks access
-        // regardless of the calendar; the period itself is still current.
-        $user = $this->makeIntern(['status' => Intern::STATUS_INACTIVE]);
+        // Manual deactivation was removed: a stored "inactive" left on an
+        // older record is ignored while the internship period is current.
+        $user = $this->makeIntern(['status' => 'inactive']);
 
         $this->actingAs($user)
             ->get(route('intern.dashboard'))
-            ->assertRedirect(route('login'));
-
-        $this->assertGuest();
+            ->assertOk();
     }
 
     public function test_intern_with_ended_period_is_logged_out_of_portal(): void

@@ -191,14 +191,14 @@ class SuratPulangCepatTest extends TestCase
             ->assertJsonValidationErrors(['leave_time']);
     }
 
-    public function test_inactive_intern_cannot_generate_letter(): void
+    public function test_completed_intern_cannot_generate_letter(): void
     {
         $user = User::factory()->create(['role' => 'intern']);
         Intern::factory()->create([
             'user_id' => $user->id,
             'start_date' => '2026-01-01',
-            'end_date' => '2026-12-31',
-            'status' => Intern::STATUS_INACTIVE,
+            'end_date' => '2026-07-05',
+            'status' => Intern::STATUS_ACTIVE,
         ]);
 
         Sanctum::actingAs($user->fresh());
@@ -206,5 +206,21 @@ class SuratPulangCepatTest extends TestCase
         $this->postJson('/api/v1/surat-pulang-cepat/pdf', $this->validPayload())
             ->assertUnprocessable()
             ->assertJsonValidationErrors(['early_leave_date']);
+    }
+
+    public function test_legacy_inactive_status_does_not_block_the_letter(): void
+    {
+        // Manual deactivation was removed; only the registered dates decide.
+        $user = User::factory()->create(['role' => 'intern']);
+        Intern::factory()->create([
+            'user_id' => $user->id,
+            'start_date' => '2026-01-01',
+            'end_date' => '2026-12-31',
+            'status' => 'inactive',
+        ]);
+
+        Sanctum::actingAs($user->fresh());
+
+        $this->post('/api/v1/surat-pulang-cepat/pdf', $this->validPayload())->assertOk();
     }
 }

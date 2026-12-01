@@ -9,7 +9,8 @@
 
 - Interns belong to an `InternProgram` (cohort or batch).
 - `Attendance` records daily presence/absence per intern, with timestamps and status. Recorded attendance cannot be modified manually through the admin or supervisor interface: the status comes from check-in (`present` / `late`) or, for dates without a record, from an approved leave (`sick` / `permission`).
-- Reporting Absensi shows 16 columns on the web; the Excel export has 22 columns (A–V), adding No, Jam Bekerja, Jarak, Status Kedatangan, Status Kepulangan and Keterlambatan. Mood check-in/out is deferred and is not part of the report. Summary cards and the chart count only working days (attendance on holidays, collective leave days and weekends is listed but never late or counted); card percentages are shares of the eligible working days (intern x day within the period and the internship), and the export keeps NIM as text. Reporting follows each intern's registered internship period regardless of account status or archiving: deactivating (Non Aktif) only suspends access, so working days during a suspension follow the normal rules (Tidak Absen when there is no attendance or approved leave).
+- Reporting Absensi shows 16 columns on the web; the Excel export has 22 columns (A–V), adding No, Jam Bekerja, Jarak, Status Kedatangan, Status Kepulangan and Keterlambatan. Mood check-in/out is deferred and is not part of the report. Summary cards and the chart count only working days (attendance on holidays, collective leave days and weekends is listed but never late or counted); card percentages are shares of the eligible working days (intern x day within the period and the internship), and the export keeps NIM as text. Reporting follows each intern's registered internship period regardless of archiving: every working day in the period follows the normal rules (Tidak Absen when there is no attendance or approved leave).
+- Intern statuses (Akan Datang / Aktif / Selesai) come exclusively from the registered internship dates; there is no manual deactivation. See [intern-status-lifecycle.md](intern-status-lifecycle.md), including the pre-deployment check for legacy `inactive` values.
 - `LeaveRequest` represents internship leave applications tied to interns and approved/handled by users.
 - `NonWorkingDay` stores registered holidays affecting attendance calculations. Two types are supported: Hari Libur Nasional (`national_holiday`) and Cuti Bersama (`collective_leave`).
 - `User` represents system users (admins, approvers) and may also represent interns if implemented that way.
@@ -29,7 +30,7 @@
     - `email`
     - `phone` (optional)
     - `started_at` (optional)
-    - `status` (active/inactive)
+    - `status` (snapshot only; see [intern-status-lifecycle.md](intern-status-lifecycle.md))
     - `created_at`, `updated_at`
 
 - `attendances`
@@ -72,7 +73,7 @@
         - `division` (string)
         - `start_date` (date)
         - `end_date` (date)
-        - `status` (enum: `active`, `inactive`, `completed`) default `active`
+        - `status` (string, default `active`): a snapshot written on save; the effective status (`upcoming` / `active` / `completed`) is always derived from `start_date` / `end_date`, and a legacy `inactive` is ignored (see [intern-status-lifecycle.md](intern-status-lifecycle.md))
         - `created_at`, `updated_at`
 
     - `attendances`

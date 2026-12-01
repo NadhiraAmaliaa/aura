@@ -52,7 +52,6 @@ class UpdateInternRequest extends FormRequest
             // timezone-qualified would be stored as a different day.
             'start_date' => ['required', 'date_format:Y-m-d'],
             'end_date' => ['required', 'date_format:Y-m-d', 'after_or_equal:start_date'],
-            'is_active' => ['boolean'],
         ];
     }
 
@@ -61,9 +60,7 @@ class UpdateInternRequest extends FormRequest
      */
     protected function prepareForValidation(): void
     {
-        $data = [
-            'is_active' => $this->has('is_active') ? $this->boolean('is_active') : true,
-        ];
+        $data = [];
 
         // A date left empty or omitted keeps the registered one, so the range
         // check and status derivation still run against the effective period.
