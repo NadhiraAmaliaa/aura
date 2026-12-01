@@ -5,12 +5,9 @@ namespace App\Http\Controllers\Admin;
 use App\Exports\AttendanceReportExport;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\AttendanceReportRequest;
-use App\Http\Requests\UpdateAttendanceRequest;
-use App\Models\Attendance;
 use App\Models\Division;
 use App\Models\InternProgram;
 use App\Services\AttendanceReportService;
-use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Carbon;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -73,37 +70,6 @@ class AttendanceController extends Controller
             new AttendanceReportExport($report),
             $fileName
         );
-    }
-
-    /**
-     * Show the form to correct a single attendance record's status.
-     */
-    public function edit(Attendance $attendance): Response
-    {
-        $attendance->load(['user.intern.internProgram']);
-
-        return Inertia::render('admin/Attendances/Edit', [
-            'attendance' => $attendance,
-        ]);
-    }
-
-    /**
-     * Apply an authorized administrative status correction.
-     */
-    public function update(UpdateAttendanceRequest $request, Attendance $attendance): RedirectResponse
-    {
-        $attendance->update([
-            'status' => $request->validated('status'),
-            'work_mode' => $request->validated('work_mode'),
-            'notes' => $request->validated('notes'),
-        ]);
-
-        return redirect()
-            ->route('admin.attendances.index', [
-                'start_date' => $attendance->attendance_date->toDateString(),
-                'end_date' => $attendance->attendance_date->toDateString(),
-            ])
-            ->with('status', 'Status absensi berhasil diperbarui.');
     }
 
     /**

@@ -209,7 +209,6 @@ export type AttendanceReportCategory =
 
 export interface AttendanceReportRow {
     intern_id: number;
-    attendance_id: number | null;
     nim: string | null;
     nama: string | null;
     tanggal: string;
@@ -233,12 +232,12 @@ export interface AttendanceReportRow {
     status_kedatangan: string;
     status_kepulangan: string;
     keterlambatan: string;
-    mood_in: string | null;
-    mood_out: string | null;
 }
 
 export interface AttendanceReportSummary {
     total_peserta: number;
+    /** Eligible working days (intern × day) — the percentage denominator. */
+    total_hari_kerja: number;
     total_hadir: number;
     terlambat: number;
     izin: number;

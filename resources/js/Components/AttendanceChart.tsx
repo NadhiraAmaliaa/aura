@@ -104,6 +104,9 @@ export default function AttendanceChart({ chart }: AttendanceChartProps) {
             series: [
                 {
                     type: "pie",
+                    // With no eligible working days every value is 0; draw no
+                    // slices rather than five equal ones.
+                    stillShowZeroSum: false,
                     radius: "66%",
                     center: ["50%", "50%"],
                     selectedMode: "single",

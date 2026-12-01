@@ -78,9 +78,6 @@ Route::middleware(['auth', 'role:admin'])
         Route::post('/lookup/study-programs', [LookupController::class, 'storeStudyProgram'])->name('lookup.study-programs.store');
         Route::post('/lookup/divisions', [LookupController::class, 'storeDivision'])->name('lookup.divisions.store');
 
-        Route::get('/attendances/{attendance}/edit', [AdminAttendanceController::class, 'edit'])->name('attendances.edit');
-        Route::patch('/attendances/{attendance}', [AdminAttendanceController::class, 'update'])->name('attendances.update');
-
         Route::resource('non-working-days', NonWorkingDayController::class)
             ->except(['show'])
             ->parameters(['non-working-days' => 'nonWorkingDay']);

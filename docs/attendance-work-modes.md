@@ -70,16 +70,18 @@ php artisan migrate
 - `app/Http/Requests/CheckInRequest.php` (new) — validates `work_mode`.
 - `app/Http/Controllers/Intern/AttendanceController.php` — uses `CheckInRequest`,
   passes the mode into the logic, stores it; geofence placeholder comment.
-- `app/Http/Requests/UpdateAttendanceRequest.php` — admin can correct `work_mode`.
-- `app/Http/Controllers/Admin/AttendanceController.php` — `work_mode` filter +
-  saves the mode on update.
+- ~~`app/Http/Requests/UpdateAttendanceRequest.php` — admin can correct `work_mode`.~~
+  Removed: recorded attendance can no longer be modified manually through the
+  admin or supervisor interface.
+- `app/Http/Controllers/Admin/AttendanceController.php` — `work_mode` filter
+  (the manual correction / update action has since been removed).
 - Views (simple Blade, to be redesigned with Inertia later):
   - `resources/views/intern/attendance/index.blade.php` — work mode selection
     (WFO / WFH / Dinas), mode shown in status + history.
   - `resources/views/intern/dashboard.blade.php` — mode shown in today status.
   - `resources/views/admin/attendances/index.blade.php` — Mode column + filter.
-  - `resources/views/admin/attendances/edit.blade.php` — mode display + editable
-    field.
+  - ~~`resources/views/admin/attendances/edit.blade.php` — mode display + editable
+    field.~~ Removed together with the manual correction feature.
 - `database/factories/AttendanceFactory.php` — generates a work mode.
 - `tests/Feature/AttendanceLogicTest.php` (new) — covers the rules above.
 
