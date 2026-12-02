@@ -1,3 +1,16 @@
+# The project root .htaccess denies access to everything by default; this
+# folder is the only part of the application that is served. Directory
+# listings stay off even when mod_negotiation is not loaded (uploads live
+# under public/storage), and dotfiles such as .env.bak are never served (this
+# matches file names only; .well-known/ keeps working for certificate checks).
+Options -Indexes
+
+Require all granted
+
+<FilesMatch "^\.">
+    Require all denied
+</FilesMatch>
+
 <IfModule mod_rewrite.c>
     <IfModule mod_negotiation.c>
         Options -MultiViews -Indexes
