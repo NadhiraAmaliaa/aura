@@ -23,6 +23,27 @@ import ReportRow from "./ReportRow";
 
 const AttendanceChart = lazy(() => import("@/Components/AttendanceChart"));
 
+// Table columns, in the order ReportRow renders its cells. The empty-state row
+// spans this list, so the two cannot drift apart.
+const REPORT_HEADINGS = [
+    "NIM",
+    "Nama",
+    "Tanggal",
+    "Program Magang",
+    "Divisi",
+    "Hari",
+    "Hari Kerja",
+    "Jenis Absen",
+    "Check In Skedul",
+    "Check In",
+    "Check In Lat",
+    "Check In Long",
+    "Check Out Skedul",
+    "Check Out",
+    "Check Out Lat",
+    "Check Out Long",
+];
+
 interface ReportPageProps {
     report: AttendanceReport;
     programs: InternProgram[];
@@ -227,7 +248,9 @@ export default function Report({
                     </a>
                 </div>
 
-                {/* 2. Summary Cards */}
+                {/* 2. Summary Cards: percentages are shares of the eligible
+                    working days (per intern, within the period and their
+                    internship), the same total the chart is built from. */}
                 <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-5">
                     <div className="card-fade-in">
                         <SummaryCard
@@ -241,7 +264,7 @@ export default function Report({
                         <SummaryCard
                             label="Total Hadir"
                             value={report.summary.total_hadir}
-                            total={report.summary.total_peserta}
+                            total={report.summary.total_hari_kerja}
                             icon="check_circle"
                             bgGradient="bg-gradient-to-br from-teal-300 to-teal-500"
                         />
@@ -250,7 +273,7 @@ export default function Report({
                         <SummaryCard
                             label="Terlambat"
                             value={report.summary.terlambat}
-                            total={report.summary.total_peserta}
+                            total={report.summary.total_hari_kerja}
                             icon="schedule"
                             bgGradient="bg-gradient-to-br from-rose-300 to-rose-500"
                         />
@@ -259,7 +282,7 @@ export default function Report({
                         <SummaryCard
                             label="Izin / Sakit"
                             value={report.summary.izin}
-                            total={report.summary.total_peserta}
+                            total={report.summary.total_hari_kerja}
                             icon="event_note"
                             bgGradient="bg-gradient-to-br from-blue-300 to-blue-500"
                         />
@@ -268,7 +291,7 @@ export default function Report({
                         <SummaryCard
                             label="Tidak Hadir"
                             value={report.summary.tidak_hadir}
-                            total={report.summary.total_peserta}
+                            total={report.summary.total_hari_kerja}
                             icon="person_off"
                             bgGradient="bg-gradient-to-br from-sky-300 to-sky-500"
                         />
@@ -301,27 +324,7 @@ export default function Report({
                         <table className="min-w-full divide-y divide-outline-variant text-sm">
                             <thead className="bg-[#eab308]">
                                 <tr className="divide-x divide-yellow-400">
-                                    {[
-                                        "NIM",
-                                        "Nama",
-                                        "Tanggal",
-                                        "Program Magang",
-                                        "Divisi",
-                                        "Hari",
-                                        "Hari Kerja",
-                                        "Jenis Absen",
-                                        "Check In Skedul",
-                                        "Check In",
-                                        "Check In Lat",
-                                        "Check In Long",
-                                        "Check Out Skedul",
-                                        "Check Out",
-                                        "Check Out Lat",
-                                        "Check Out Long",
-                                        "Mood Masuk",
-                                        "Mood Pulang",
-                                        "Aksi",
-                                    ].map((heading) => (
+                                    {REPORT_HEADINGS.map((heading) => (
                                         <th
                                             key={heading}
                                             className="whitespace-nowrap px-3 py-3 text-left text-xs font-bold uppercase tracking-wider text-white"
@@ -335,7 +338,7 @@ export default function Report({
                                 {report.rows.length === 0 ? (
                                     <tr>
                                         <td
-                                            colSpan={19}
+                                            colSpan={REPORT_HEADINGS.length}
                                             className="px-3 py-8 text-center text-on-surface-variant"
                                         >
                                             Tidak ada peserta untuk filter ini.

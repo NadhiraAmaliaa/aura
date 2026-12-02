@@ -13,9 +13,6 @@ use App\Http\Controllers\Admin\UniversityController;
 use App\Http\Controllers\Admin\UserController;
 use App\Http\Controllers\Admin\WorkingHourController;
 use App\Http\Controllers\DashboardController;
-use App\Http\Controllers\Intern\AttendanceController;
-use App\Http\Controllers\Intern\DashboardController as InternDashboardController;
-use App\Http\Controllers\Intern\LeaveRequestController;
 use App\Http\Controllers\LeaveRequestPdfController;
 use App\Http\Controllers\LookupController;
 use App\Http\Controllers\ProfileController;
@@ -23,8 +20,10 @@ use Illuminate\Support\Facades\Route;
 
 Route::get('/', [DashboardController::class, 'welcome']);
 
-// Public university lookup for the autocomplete on the login screen.
-Route::get('/lookup/universities', [LookupController::class, 'universities'])->name('lookup.universities');
+// University autocomplete for the staff intern and study program forms.
+Route::get('/lookup/universities', [LookupController::class, 'universities'])
+    ->middleware(['auth', 'role:admin,supervisor'])
+    ->name('lookup.universities');
 
 Route::get('/dashboard', [DashboardController::class, 'index'])
     ->middleware(['auth'])
@@ -78,9 +77,6 @@ Route::middleware(['auth', 'role:admin'])
         Route::post('/lookup/study-programs', [LookupController::class, 'storeStudyProgram'])->name('lookup.study-programs.store');
         Route::post('/lookup/divisions', [LookupController::class, 'storeDivision'])->name('lookup.divisions.store');
 
-        Route::get('/attendances/{attendance}/edit', [AdminAttendanceController::class, 'edit'])->name('attendances.edit');
-        Route::patch('/attendances/{attendance}', [AdminAttendanceController::class, 'update'])->name('attendances.update');
-
         Route::resource('non-working-days', NonWorkingDayController::class)
             ->except(['show'])
             ->parameters(['non-working-days' => 'nonWorkingDay']);
@@ -104,22 +100,7 @@ Route::middleware(['auth', 'role:supervisor'])
         Route::patch('/leave-requests/{leaveRequest}/reject', [AdminLeaveRequestController::class, 'reject'])->name('leave-requests.reject');
     });
 
-Route::middleware(['auth', 'role:intern', 'intern.active'])
-    ->prefix('intern')
-    ->name('intern.')
-    ->group(function () {
-        Route::get('/dashboard', [InternDashboardController::class, 'index'])->name('dashboard');
-
-        Route::get('/attendance', [AttendanceController::class, 'index'])->name('attendance.index');
-        Route::post('/attendance/check-in', [AttendanceController::class, 'checkIn'])->name('attendance.check-in');
-        Route::post('/attendance/check-out', [AttendanceController::class, 'checkOut'])->name('attendance.check-out');
-
-        Route::get('/leave-requests', [LeaveRequestController::class, 'index'])->name('leave-requests.index');
-        Route::get('/leave-requests/create', [LeaveRequestController::class, 'create'])->name('leave-requests.create');
-        Route::post('/leave-requests', [LeaveRequestController::class, 'store'])->name('leave-requests.store');
-        Route::get('/leave-requests/{leaveRequest}', [LeaveRequestController::class, 'show'])->name('leave-requests.show');
-    });
-
+// Interns use AURA Mobile; the web app is staff-only (EnsureStaffWebAccess).
 Route::middleware('auth')->group(function () {
     Route::get('/leave-requests/{leaveRequest}/pdf', LeaveRequestPdfController::class)->name('leave-requests.pdf');
 

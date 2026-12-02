@@ -216,8 +216,8 @@ class LeaveRequestController extends Controller
      * Reflect an approved leave on attendance records for each covered date.
      *
      * A record is only created when none exists for that date. Existing
-     * attendance records are never overwritten — corrections to those must
-     * go through the authorized administrative process.
+     * attendance records are never overwritten: recorded attendance cannot be
+     * modified manually through the admin or supervisor interface.
      */
     private function syncAttendanceForApprovedLeave(LeaveRequest $leaveRequest): void
     {

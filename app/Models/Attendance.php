@@ -119,7 +119,7 @@ class Attendance extends Model
      *   late; otherwise present.
      *
      * Non-working days (configured non-working days such as weekends, plus
-     * national holidays, collective leave and company holidays) carry no late
+     * national holidays and collective leave) carry no late
      * rules and are always present.
      */
     public static function determineStatus(
@@ -153,7 +153,7 @@ class Attendance extends Model
      *
      * A non-working day is any day configured as non-working in the working
      * hours settings (weekends by default), or a date registered as a national
-     * holiday, collective leave or company holiday. Such days carry no late
+     * holiday or collective leave. Such days carry no late
      * rules; valid attendance on them is treated as present.
      */
     public static function isNonWorkingDay(Carbon $date): bool

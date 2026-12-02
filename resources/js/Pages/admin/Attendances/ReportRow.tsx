@@ -1,6 +1,5 @@
 import { formatDate } from "@/lib/labels";
 import { AttendanceReportCategory, AttendanceReportRow } from "@/types";
-import { Link } from "@inertiajs/react";
 
 const categoryBadge: Record<AttendanceReportCategory, string> = {
     wfo: "bg-green-100 text-green-800",
@@ -74,27 +73,6 @@ export default function ReportRow({ row }: { row: AttendanceReportRow }) {
             </td>
             <td className="whitespace-nowrap px-3 py-3 text-gray-700">
                 {dash(row.check_out_long)}
-            </td>
-            <td className="whitespace-nowrap px-3 py-3 text-gray-600">
-                {dash(row.mood_in)}
-            </td>
-            <td className="whitespace-nowrap px-3 py-3 text-gray-600">
-                {dash(row.mood_out)}
-            </td>
-            <td className="whitespace-nowrap px-3 py-3">
-                {row.attendance_id ? (
-                    <Link
-                        href={route(
-                            "admin.attendances.edit",
-                            row.attendance_id,
-                        )}
-                        className="text-sm font-medium text-tertiary hover:underline"
-                    >
-                        Ubah
-                    </Link>
-                ) : (
-                    <span className="text-gray-300">-</span>
-                )}
             </td>
         </tr>
     );

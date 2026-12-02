@@ -4,25 +4,52 @@ namespace App\Exports;
 
 use Maatwebsite\Excel\Concerns\FromArray;
 use Maatwebsite\Excel\Concerns\ShouldAutoSize;
+use Maatwebsite\Excel\Concerns\WithCustomValueBinder;
 use Maatwebsite\Excel\Concerns\WithEvents;
 use Maatwebsite\Excel\Concerns\WithTitle;
 use Maatwebsite\Excel\Events\AfterSheet;
+use PhpOffice\PhpSpreadsheet\Cell\Cell;
+use PhpOffice\PhpSpreadsheet\Cell\Coordinate;
+use PhpOffice\PhpSpreadsheet\Cell\DataType;
+use PhpOffice\PhpSpreadsheet\Cell\DefaultValueBinder;
 
 /**
  * Spreadsheet export for the attendance report.
  *
- * Matches the company reference format exactly:
+ * Follows the company reference format:
  *  - Row 1 = column headers (no title/meta block above)
  *  - Header fill #4285F4 (Calibri 11 bold white, bottom-aligned, no wrap)
  *  - Plain white data rows (Calibri 11, no bold)
  *  - No cell borders
  *  - Freeze row 1 (A2), no auto-filter
  *  - Auto-sized columns; col A (No) fixed at width 4
+ *
+ * The reference's Mood Masuk / Mood Pulang columns are deferred until a mood
+ * check-in/out feature exists, so the sheet ends at Keterlambatan (column V).
  */
-class AttendanceReportExport implements FromArray, WithTitle, ShouldAutoSize, WithEvents
+class AttendanceReportExport extends DefaultValueBinder implements FromArray, WithTitle, ShouldAutoSize, WithEvents, WithCustomValueBinder
 {
     /** ARGB colour taken directly from the company reference file. */
     private const HEADER_FILL = 'FF4285F4';
+
+    /** Column holding the NIM, which must stay text. */
+    private const NIM_COLUMN = 'B';
+
+    /**
+     * Column headers in sheet order. The styled header range is derived from
+     * this list, so it always ends at the last exported column.
+     */
+    private const HEADINGS = [
+        'No', 'NIM', 'Nama', 'Tanggal',
+        'Program Magang', 'Divisi', 'Hari', 'Hari Kerja',
+        'Jenis Absen', 'Check In Skedul', 'Check In',
+        'Check In Lat', 'Check In Long',
+        'Check Out Skedul', 'Check Out',
+        'Check Out Lat', 'Check Out Long',
+        'Jam Bekerja', 'Jarak',
+        'Status Kedatangan', 'Status Kepulangan',
+        'Keterlambatan',
+    ];
 
     /**
      * @param  array<string, mixed>  $report
@@ -39,19 +66,7 @@ class AttendanceReportExport implements FromArray, WithTitle, ShouldAutoSize, Wi
      */
     public function array(): array
     {
-        $rows = [
-            [
-                'No', 'NIM', 'Nama', 'Tanggal',
-                'Program Magang', 'Divisi', 'Hari', 'Hari Kerja',
-                'Jenis Absen', 'Check In Skedul', 'Check In',
-                'Check In Lat', 'Check In Long',
-                'Check Out Skedul', 'Check Out',
-                'Check Out Lat', 'Check Out Long',
-                'Jam Bekerja', 'Jarak',
-                'Status Kedatangan', 'Status Kepulangan',
-                'Keterlambatan', 'Mood Masuk', 'Mood Pulang',
-            ],
-        ];
+        $rows = [self::HEADINGS];
 
         $no = 1;
 
@@ -79,12 +94,27 @@ class AttendanceReportExport implements FromArray, WithTitle, ShouldAutoSize, Wi
                 $row['status_kedatangan'] ?: null,
                 $row['status_kepulangan'] ?: null,
                 $row['keterlambatan'],
-                $row['mood_in'],
-                $row['mood_out'],
             ];
         }
 
         return $rows;
+    }
+
+    /**
+     * Store NIM values as text so leading zeros survive; every other cell
+     * keeps the default type detection.
+     *
+     * @param  mixed  $value
+     */
+    public function bindValue(Cell $cell, $value): bool
+    {
+        if ($cell->getColumn() === self::NIM_COLUMN && $cell->getRow() > 1 && $value !== null && $value !== '') {
+            $cell->setValueExplicit((string) $value, DataType::TYPE_STRING);
+
+            return true;
+        }
+
+        return parent::bindValue($cell, $value);
     }
 
     /**
@@ -105,7 +135,7 @@ class AttendanceReportExport implements FromArray, WithTitle, ShouldAutoSize, Wi
         return [
             AfterSheet::class => function (AfterSheet $event): void {
                 $ws = $event->sheet->getDelegate();
-                $lastCol = 'X'; // 24 columns (A–X)
+                $lastCol = Coordinate::stringFromColumnIndex(count(self::HEADINGS));
                 $lastRow = 1 + count($this->report['rows']);
 
                 // ── Header row (row 1) ────────────────────────────────────

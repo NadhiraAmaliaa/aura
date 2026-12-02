@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api\V1\Leave;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\StoreSuratPulangCepatRequest;
+use App\Models\User;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Support\Carbon;
 use Symfony\Component\HttpFoundation\Response;
@@ -42,6 +43,18 @@ class SuratPulangCepatController extends Controller
             'division' => $intern?->divisionRef?->name ?? $intern?->division ?? '-',
         ];
 
+        // The intern's mentor is the active supervisor of their division (the
+        // same account notified of their leave requests). Null when none is
+        // assigned, so the letter keeps its blank placeholder for the name.
+        $mentorName = $intern?->division_id
+            ? User::query()
+                ->where('role', 'supervisor')
+                ->where('division_id', $intern->division_id)
+                ->where('is_active', true)
+                ->orderBy('id')
+                ->value('name')
+            : null;
+
         $earlyLeaveDate = Carbon::parse($request->validated('early_leave_date'));
         $leaveTime = $request->validated('leave_time');
         $reason = $request->validated('reason');
@@ -53,6 +66,7 @@ class SuratPulangCepatController extends Controller
 
         $pdf = Pdf::loadView('surat-pulang-cepat.pdf', [
             'identity' => $identity,
+            'mentorName' => $mentorName,
             'earlyLeaveDate' => $earlyLeaveDate,
             'leaveTime' => $leaveTime,
             'reason' => $reason,

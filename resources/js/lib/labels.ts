@@ -1,38 +1,4 @@
-import {
-    AttendanceStatus,
-    LeaveStatus,
-    LeaveType,
-    NonWorkingDayType,
-    WorkMode,
-} from "@/types";
-
-export const attendanceStatusLabels: Record<AttendanceStatus, string> = {
-    present: "Hadir",
-    late: "Terlambat",
-    sick: "Sakit",
-    permission: "Izin",
-    absent: "Alpha",
-};
-
-export const attendanceStatusBadge: Record<AttendanceStatus, string> = {
-    present: "bg-green-100 text-green-800",
-    late: "bg-yellow-100 text-yellow-800",
-    sick: "bg-blue-100 text-blue-800",
-    permission: "bg-indigo-100 text-indigo-800",
-    absent: "bg-red-100 text-red-800",
-};
-
-export const workModeLabels: Record<WorkMode, string> = {
-    wfo: "WFO",
-    wfh: "WFH",
-    dinas: "Dinas",
-};
-
-export const workModeBadge: Record<WorkMode, string> = {
-    wfo: "bg-green-100 text-green-800",
-    wfh: "bg-sky-100 text-sky-800",
-    dinas: "bg-purple-100 text-purple-800",
-};
+import { LeaveStatus, LeaveType, NonWorkingDayType } from "@/types";
 
 export const leaveTypeLabels: Record<LeaveType, string> = {
     izin: "Izin",
@@ -45,16 +11,9 @@ export const leaveStatusLabels: Record<LeaveStatus, string> = {
     rejected: "Ditolak",
 };
 
-export const leaveStatusBadge: Record<LeaveStatus, string> = {
-    pending: "bg-yellow-100 text-yellow-800",
-    approved: "bg-green-100 text-green-800",
-    rejected: "bg-red-100 text-red-800",
-};
-
 export const nonWorkingDayTypeLabels: Record<NonWorkingDayType, string> = {
     national_holiday: "Hari Libur Nasional",
     collective_leave: "Cuti Bersama",
-    company_holiday: "Libur Perusahaan",
 };
 
 export const dayOfWeekLabels: Record<number, string> = {
@@ -70,15 +29,7 @@ export const dayOfWeekLabels: Record<number, string> = {
 export const internStatusLabels: Record<string, string> = {
     upcoming: "Akan Datang",
     active: "Aktif",
-    inactive: "Nonaktif",
     completed: "Selesai",
-};
-
-export const internStatusBadge: Record<string, string> = {
-    upcoming: "bg-amber-100 text-amber-800",
-    active: "bg-green-100 text-green-800",
-    inactive: "bg-gray-100 text-gray-800",
-    completed: "bg-blue-100 text-blue-800",
 };
 
 export const internStatusBadgeTone: Record<
@@ -87,7 +38,6 @@ export const internStatusBadgeTone: Record<
 > = {
     upcoming: "warning",
     active: "success",
-    inactive: "neutral",
     completed: "info",
 };
 
@@ -96,7 +46,19 @@ export function formatDate(value: string | null | undefined): string {
         return "-";
     }
 
-    const date = new Date(value);
+    // A plain calendar date ("YYYY-MM-DD") is shown exactly as sent, with no
+    // timezone conversion. Full timestamps keep using the viewer's local time.
+    const plainDate = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
+
+    const date = plainDate
+        ? new Date(
+              Date.UTC(
+                  Number(plainDate[1]),
+                  Number(plainDate[2]) - 1,
+                  Number(plainDate[3]),
+              ),
+          )
+        : new Date(value);
 
     if (Number.isNaN(date.getTime())) {
         return value;
@@ -106,6 +68,7 @@ export function formatDate(value: string | null | undefined): string {
         day: "2-digit",
         month: "long",
         year: "numeric",
+        ...(plainDate ? { timeZone: "UTC" } : {}),
     });
 }
 

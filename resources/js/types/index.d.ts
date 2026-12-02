@@ -2,6 +2,7 @@ import { Config as ZiggyConfig } from "ziggy-js";
 
 export type UserRole = "admin" | "supervisor" | "intern";
 
+/** The signed-in web user: always internal staff (admin or supervisor). */
 export interface AuthUser {
     id: number;
     name: string;
@@ -10,19 +11,7 @@ export interface AuthUser {
     role: UserRole;
     is_admin: boolean;
     is_supervisor: boolean;
-    is_intern: boolean;
     division?: { id: number; name: string } | null;
-    intern?: AuthIntern | null;
-}
-
-export interface AuthIntern {
-    status: InternStatus;
-    phone: string | null;
-    start_date: string | null;
-    end_date: string | null;
-    can_record_attendance: boolean;
-    can_submit_leave: boolean;
-    attendance_block_reason: string | null;
 }
 
 export interface User {
@@ -96,7 +85,7 @@ export interface Division {
     is_active: boolean;
 }
 
-export type InternStatus = "upcoming" | "active" | "inactive" | "completed";
+export type InternStatus = "upcoming" | "active" | "completed";
 
 export interface Intern {
     id: number;
@@ -120,31 +109,6 @@ export interface Intern {
     university_ref?: University | null;
     study_program?: StudyProgram | null;
     division_ref?: Division | null;
-}
-
-export type AttendanceStatus =
-    | "present"
-    | "late"
-    | "sick"
-    | "permission"
-    | "absent";
-
-export type WorkMode = "wfo" | "wfh" | "dinas";
-
-export interface Attendance {
-    id: number;
-    user_id: number;
-    attendance_date: string;
-    check_in_time: string | null;
-    check_out_time: string | null;
-    check_in_latitude: string | null;
-    check_in_longitude: string | null;
-    check_out_latitude: string | null;
-    check_out_longitude: string | null;
-    status: AttendanceStatus;
-    work_mode: WorkMode | null;
-    notes: string | null;
-    user?: User;
 }
 
 export type LeaveType = "izin" | "sakit";
@@ -172,10 +136,7 @@ export interface LeaveRequest {
     approver?: User | null;
 }
 
-export type NonWorkingDayType =
-    | "national_holiday"
-    | "collective_leave"
-    | "company_holiday";
+export type NonWorkingDayType = "national_holiday" | "collective_leave";
 
 export interface NonWorkingDay {
     id: number;
@@ -212,7 +173,6 @@ export type AttendanceReportCategory =
 
 export interface AttendanceReportRow {
     intern_id: number;
-    attendance_id: number | null;
     nim: string | null;
     nama: string | null;
     tanggal: string;
@@ -236,12 +196,12 @@ export interface AttendanceReportRow {
     status_kedatangan: string;
     status_kepulangan: string;
     keterlambatan: string;
-    mood_in: string | null;
-    mood_out: string | null;
 }
 
 export interface AttendanceReportSummary {
     total_peserta: number;
+    /** Eligible working days (intern × day) — the percentage denominator. */
+    total_hari_kerja: number;
     total_hadir: number;
     terlambat: number;
     izin: number;

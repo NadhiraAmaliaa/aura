@@ -166,4 +166,46 @@ class LeaveRequestStoreTest extends TestCase
             ->assertCreated()
             ->assertJsonPath('data.total_days', 3);
     }
+
+    // Ported from the removed intern web portal tests.
+
+    public function test_izin_evidence_is_optional(): void
+    {
+        $user = $this->activeInternUser();
+        Sanctum::actingAs($user);
+
+        $this->postJson('/api/v1/leave-requests', [
+            'type' => 'izin',
+            'reason' => 'Keperluan keluarga.',
+            'start_date' => Carbon::tomorrow()->toDateString(),
+            'end_date' => Carbon::tomorrow()->toDateString(),
+        ])->assertCreated();
+
+        $leaveRequest = LeaveRequest::where('user_id', $user->id)->sole();
+        $this->assertSame('izin', $leaveRequest->type);
+        $this->assertNull($leaveRequest->evidence_path);
+    }
+
+    public function test_leave_ending_after_the_internship_is_rejected(): void
+    {
+        $user = User::factory()->create(['role' => 'intern']);
+        Intern::factory()->create([
+            'user_id' => $user->id,
+            'start_date' => Carbon::today()->subDays(5)->toDateString(),
+            'end_date' => Carbon::today()->addDays(5)->toDateString(),
+            'status' => Intern::STATUS_ACTIVE,
+        ]);
+        Sanctum::actingAs($user->fresh());
+
+        $this->postJson('/api/v1/leave-requests', [
+            'type' => 'izin',
+            'reason' => 'Keperluan keluarga.',
+            'start_date' => Carbon::tomorrow()->toDateString(),
+            'end_date' => Carbon::today()->addDays(30)->toDateString(),
+        ])
+            ->assertStatus(422)
+            ->assertJsonValidationErrors('end_date');
+
+        $this->assertDatabaseCount('leave_requests', 0);
+    }
 }

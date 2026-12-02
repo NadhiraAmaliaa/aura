@@ -13,8 +13,8 @@ class ProfileUpdateRequest extends FormRequest
      * Get the validation rules that apply to the request.
      *
      * Admins authenticate with their NIK, so it is required and must stay
-     * unique. Interns sign in through their university + NIM and never have a
-     * NIK, so the field is omitted from their profile form entirely.
+     * unique. The web profile is for internal staff only; interns manage their
+     * contact details in AURA Mobile.
      *
      * @return array<string, ValidationRule|array<mixed>|string>
      */
@@ -28,7 +28,6 @@ class ProfileUpdateRequest extends FormRequest
                 'max:255',
                 Rule::unique(User::class, 'email')->ignore($this->user()->id),
             ],
-            'phone' => ['nullable', 'string', 'max:30'],
             'nik' => [
                 Rule::requiredIf(fn (): bool => $this->user()->isAdmin()),
                 'nullable',

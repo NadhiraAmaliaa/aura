@@ -2,10 +2,7 @@
 
 namespace Tests\Feature;
 
-use App\Models\Attendance;
-use App\Models\AttendanceLocation;
 use App\Models\Intern;
-use App\Models\LeaveRequest;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
@@ -103,9 +100,10 @@ class InternPeriodTest extends TestCase
         ]);
         $this->assertSame(Intern::STATUS_COMPLETED, $completed->effectiveStatus());
 
-        // A manual deactivation always wins, regardless of the calendar.
-        $inactive = (new Intern)->forceFill($base + ['status' => Intern::STATUS_INACTIVE]);
-        $this->assertSame(Intern::STATUS_INACTIVE, $inactive->effectiveStatus());
+        // A legacy stored "inactive" (removed manual deactivation) is ignored:
+        // only the registered dates decide.
+        $legacy = (new Intern)->forceFill($base + ['status' => 'inactive']);
+        $this->assertSame(Intern::STATUS_ACTIVE, $legacy->effectiveStatus());
     }
 
     public function test_admin_interns_index_shows_effective_status_when_stored_column_is_stale(): void
@@ -170,141 +168,5 @@ class InternPeriodTest extends TestCase
                 fn ($page) => $page
                     ->where('interns', fn ($rows) => collect($rows)->pluck('user_id')->all() === [$upcoming->id])
             );
-    }
-
-    public function test_active_intern_within_period_can_access_portal(): void
-    {
-        $user = $this->makeIntern();
-
-        $this->actingAs($user)
-            ->get(route('intern.dashboard'))
-            ->assertOk();
-    }
-
-    public function test_inactive_intern_is_logged_out_of_portal(): void
-    {
-        // A manual deactivation is the only status override that blocks access
-        // regardless of the calendar; the period itself is still current.
-        $user = $this->makeIntern(['status' => Intern::STATUS_INACTIVE]);
-
-        $this->actingAs($user)
-            ->get(route('intern.dashboard'))
-            ->assertRedirect(route('login'));
-
-        $this->assertGuest();
-    }
-
-    public function test_intern_with_ended_period_is_logged_out_of_portal(): void
-    {
-        $user = $this->makeIntern([
-            'start_date' => Carbon::today()->subDays(40),
-            'end_date' => Carbon::today()->subDay(),
-        ]);
-
-        $this->actingAs($user)
-            ->get(route('intern.dashboard'))
-            ->assertRedirect(route('login'));
-
-        $this->assertGuest();
-    }
-
-    public function test_not_yet_started_intern_can_view_but_cannot_check_in(): void
-    {
-        Carbon::setTestNow(Carbon::parse('2026-06-09 08:00'));
-
-        $user = $this->makeIntern([
-            'start_date' => Carbon::today()->addDays(5),
-            'end_date' => Carbon::today()->addDays(40),
-        ]);
-
-        // Portal is still reachable before the internship begins.
-        $this->actingAs($user)
-            ->get(route('intern.dashboard'))
-            ->assertOk();
-
-        $this->actingAs($user)
-            ->post(route('intern.attendance.check-in'), ['work_mode' => 'wfo'])
-            ->assertSessionHas('error');
-
-        $this->assertDatabaseCount('attendances', 0);
-    }
-
-    public function test_check_in_succeeds_within_period(): void
-    {
-        // Tuesday morning, on time.
-        Carbon::setTestNow(Carbon::parse('2026-06-09 07:30'));
-
-        $user = $this->makeIntern([
-            'start_date' => Carbon::today()->subDays(5),
-            'end_date' => Carbon::today()->addDays(40),
-        ]);
-
-        AttendanceLocation::create([
-            'name' => 'Kantor Pusat',
-            'latitude' => 3.5952000,
-            'longitude' => 98.6722000,
-            'radius' => 200,
-            'is_active' => true,
-        ]);
-
-        $this->actingAs($user)
-            ->post(route('intern.attendance.check-in'), [
-                'work_mode' => 'wfo',
-                'latitude' => 3.5952000,
-                'longitude' => 98.6722000,
-            ])
-            ->assertSessionHas('status');
-
-        $this->assertDatabaseHas('attendances', [
-            'user_id' => $user->id,
-            'status' => 'present',
-            'work_mode' => 'wfo',
-        ]);
-    }
-
-    public function test_leave_request_outside_period_is_rejected(): void
-    {
-        Carbon::setTestNow(Carbon::parse('2026-06-09 09:00'));
-
-        $user = $this->makeIntern([
-            'start_date' => Carbon::today()->subDays(5),
-            'end_date' => Carbon::today()->addDays(5),
-        ]);
-
-        // End date is beyond the internship end date.
-        $this->actingAs($user)
-            ->post(route('intern.leave-requests.store'), [
-                'type' => 'izin',
-                'reason' => 'Keperluan keluarga.',
-                'start_date' => Carbon::today()->addDay()->toDateString(),
-                'end_date' => Carbon::today()->addDays(30)->toDateString(),
-            ])
-            ->assertSessionHasErrors('end_date');
-
-        $this->assertDatabaseCount('leave_requests', 0);
-    }
-
-    public function test_leave_request_within_period_is_accepted(): void
-    {
-        Carbon::setTestNow(Carbon::parse('2026-06-09 09:00'));
-
-        $user = $this->makeIntern([
-            'start_date' => Carbon::today()->subDays(5),
-            'end_date' => Carbon::today()->addDays(30),
-        ]);
-
-        $this->actingAs($user)
-            ->post(route('intern.leave-requests.store'), [
-                'type' => 'izin',
-                'reason' => 'Keperluan keluarga.',
-                'start_date' => Carbon::today()->addDay()->toDateString(),
-                'end_date' => Carbon::today()->addDays(2)->toDateString(),
-            ])
-            ->assertSessionHasNoErrors();
-
-        $this->assertDatabaseHas('leave_requests', [
-            'user_id' => $user->id,
-            'type' => 'izin',
-        ]);
     }
 }

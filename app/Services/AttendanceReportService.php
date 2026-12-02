@@ -15,7 +15,9 @@ use Illuminate\Support\Collection;
  * Builds the attendance report for a date range.
  *
  * The report is presentation-oriented: for each date in the range it produces
- * one row per active intern (optionally filtered by program and division).
+ * one row per intern whose registered internship period covers that date
+ * (optionally filtered by program and division). Archiving and the stored
+ * status column (including a legacy `inactive`) never hide attendance history.
  * Records are grouped into reporting categories (WFO / WFH / Dinas / Izin /
  * Tidak Absen) rather than raw attendance statuses.
  *
@@ -76,7 +78,7 @@ class AttendanceReportService
             $checkOutSchedule = WorkingHour::endTimeFor($day);
 
             foreach ($candidates as $intern) {
-                if (! $this->isActiveOnDate($intern, $day)) {
+                if (! $this->isWithinInternship($intern, $day)) {
                     continue;
                 }
 
@@ -154,8 +156,10 @@ class AttendanceReportService
     }
 
     /**
-     * Fetch interns that overlap the date range, optionally filtered.
-     * Per-date filtering is done in PHP via isActiveOnDate().
+     * Fetch interns whose internship overlaps the date range, optionally
+     * filtered. Archived interns are included: reporting follows the
+     * registered internship dates only. Per-date filtering is done in PHP via
+     * isWithinInternship().
      *
      * @return Collection<int, Intern>
      */
@@ -169,7 +173,6 @@ class AttendanceReportService
             ->withTrashed()
             ->whereHas('user')
             ->with(['user', 'internProgram', 'divisionRef'])
-            ->where('status', '!=', 'inactive')
             ->where(fn ($q) => $q->whereNull('start_date')->orWhere('start_date', '<=', $end->toDateString()))
             ->where(fn ($q) => $q->whereNull('end_date')->orWhere('end_date', '>=', $start->toDateString()))
             ->when($programId, fn ($q) => $q->where('intern_program_id', $programId))
@@ -180,14 +183,12 @@ class AttendanceReportService
     }
 
     /**
-     * Whether an intern is active on a specific date (in-memory check).
+     * Whether the date falls within the intern's registered internship period
+     * (in-memory check). The stored status column is deliberately ignored;
+     * every working day in the period follows the normal attendance rules.
      */
-    private function isActiveOnDate(Intern $intern, Carbon $day): bool
+    private function isWithinInternship(Intern $intern, Carbon $day): bool
     {
-        if ($intern->status === 'inactive') {
-            return false;
-        }
-
         /** @var Carbon|null $startDate */
         $startDate = $intern->start_date;
         /** @var Carbon|null $endDate */
@@ -303,13 +304,17 @@ class AttendanceReportService
         $checkOutStr = $attendance?->check_out_time?->format('H:i');
 
         // Lateness is derived from the actual check-in time vs the schedule,
-        // not from the stored status, so it is always accurate.
-        $lateSeconds = $this->lateArrivalSeconds($checkInStr, $checkInSchedule, $category);
+        // not from the stored status, so it is always accurate. It only
+        // applies to working days: attendance on a holiday, collective leave
+        // day, weekend or other non-working day is never late, matching the
+        // check-in rule (the weekday schedule ignores registered holidays).
+        $lateSeconds = $isWorkingDay
+            ? $this->lateArrivalSeconds($checkInStr, $checkInSchedule, $category)
+            : null;
         $isLate = ($lateSeconds ?? 0) > 0;
 
         return [
             'intern_id' => $intern->id,
-            'attendance_id' => $attendance?->id,
             'nim' => $intern->nim,
             'nama' => $intern->user?->name,
             'tanggal' => $date,
@@ -334,9 +339,6 @@ class AttendanceReportService
             'status_kedatangan' => $this->computeStatusKedatangan($category, $isLate),
             'status_kepulangan' => $this->computeStatusKepulangan($category, $attendance),
             'keterlambatan' => $this->formatKeterlambatan($lateSeconds),
-            // Placeholders for a future mood check-in/out feature.
-            'mood_in' => null,
-            'mood_out' => null,
         ];
     }
 
@@ -513,55 +515,64 @@ class AttendanceReportService
     }
 
     /**
-     * Aggregate summary card totals across the full row set.
-     * "Tidak Hadir" only counts rows from working days.
+     * Aggregate summary card totals.
+     *
+     * Only working-day rows count: attendance, leave and absence on a holiday,
+     * weekend or other non-working day stay visible in the table but never
+     * contribute to a statistic. `total_hari_kerja` (eligible working days per
+     * intern within the period and their internship) is the shared denominator
+     * for the card percentages; Total Hadir, Izin/Sakit and Tidak Hadir split it
+     * without overlap, and Terlambat is a subset of Total Hadir.
      *
      * @param  array<int, array<string, mixed>>  $rows
      * @return array<string, int>
      */
     private function summarize(array $rows): array
     {
-        $working = [self::CATEGORY_WFO, self::CATEGORY_WFH, self::CATEGORY_DINAS];
-        $izin = [self::CATEGORY_IZIN, self::CATEGORY_SAKIT];
-        $absent = [self::CATEGORY_TIDAK_ABSEN, self::CATEGORY_ALPHA];
-
-        $uniqueInterns = count(array_unique(array_column($rows, 'intern_id')));
-
-        $tidakHadir = count(array_filter(
-            $rows,
-            fn (array $row): bool => $row['hari_kerja'] && in_array($row['category'], $absent, true)
-        ));
+        $workingRows = $this->workingDayRows($rows);
 
         return [
-            'total_peserta' => $uniqueInterns,
-            'total_hadir' => $this->countCategories($rows, $working),
-            'terlambat' => count(array_filter($rows, fn (array $row): bool => $row['is_late'] === true)),
-            'izin' => $this->countCategories($rows, $izin),
-            'tidak_hadir' => $tidakHadir,
+            'total_peserta' => count(array_unique(array_column($rows, 'intern_id'))),
+            'total_hari_kerja' => count($workingRows),
+            'total_hadir' => $this->countCategories(
+                $workingRows,
+                [self::CATEGORY_WFO, self::CATEGORY_WFH, self::CATEGORY_DINAS]
+            ),
+            'terlambat' => count(array_filter($workingRows, fn (array $row): bool => $row['is_late'] === true)),
+            'izin' => $this->countCategories($workingRows, [self::CATEGORY_IZIN, self::CATEGORY_SAKIT]),
+            'tidak_hadir' => $this->countCategories($workingRows, [self::CATEGORY_TIDAK_ABSEN, self::CATEGORY_ALPHA]),
         ];
     }
 
     /**
-     * Aggregate chart distribution across the full row set.
-     * "Tidak Hadir" only counts rows from working days.
+     * Aggregate the chart distribution with the same working-day rule as the
+     * summary, so the slices add up to `total_hari_kerja`.
      *
      * @param  array<int, array<string, mixed>>  $rows
      * @return array<string, int>
      */
     private function chart(array $rows): array
     {
-        $absent = [self::CATEGORY_TIDAK_ABSEN, self::CATEGORY_ALPHA];
+        $workingRows = $this->workingDayRows($rows);
 
         return [
-            'wfo' => $this->countCategories($rows, [self::CATEGORY_WFO]),
-            'wfh' => $this->countCategories($rows, [self::CATEGORY_WFH]),
-            'dinas' => $this->countCategories($rows, [self::CATEGORY_DINAS]),
-            'izin' => $this->countCategories($rows, [self::CATEGORY_IZIN, self::CATEGORY_SAKIT]),
-            'tidak_hadir' => count(array_filter(
-                $rows,
-                fn (array $row): bool => $row['hari_kerja'] && in_array($row['category'], $absent, true)
-            )),
+            'wfo' => $this->countCategories($workingRows, [self::CATEGORY_WFO]),
+            'wfh' => $this->countCategories($workingRows, [self::CATEGORY_WFH]),
+            'dinas' => $this->countCategories($workingRows, [self::CATEGORY_DINAS]),
+            'izin' => $this->countCategories($workingRows, [self::CATEGORY_IZIN, self::CATEGORY_SAKIT]),
+            'tidak_hadir' => $this->countCategories($workingRows, [self::CATEGORY_TIDAK_ABSEN, self::CATEGORY_ALPHA]),
         ];
+    }
+
+    /**
+     * The rows that fall on a working day.
+     *
+     * @param  array<int, array<string, mixed>>  $rows
+     * @return array<int, array<string, mixed>>
+     */
+    private function workingDayRows(array $rows): array
+    {
+        return array_values(array_filter($rows, fn (array $row): bool => $row['hari_kerja'] === true));
     }
 
     /**

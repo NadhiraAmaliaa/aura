@@ -65,13 +65,12 @@ class InternController extends Controller
             ->when($programId !== null, fn ($query) => $query->where('intern_program_id', $programId))
             ->when($divisionId !== null, fn ($query) => $query->where('division_id', $divisionId))
             // Filter by the date-derived status so the result matches the
-            // effective status shown in the table, regardless of whether the
-            // stored column has been realigned by the daily schedule yet.
+            // effective status shown in the table; the stored column is only a
+            // snapshot taken when the intern was last saved.
             ->when($status !== '', fn ($query) => match ($status) {
                 Intern::STATUS_UPCOMING => $query->upcomingOn(),
                 Intern::STATUS_ACTIVE => $query->activeOn(),
                 Intern::STATUS_COMPLETED => $query->completedOn(),
-                Intern::STATUS_INACTIVE => $query->inactive(),
                 default => $query,
             })
             // Internship period overlap: keep interns whose period intersects
@@ -214,12 +213,12 @@ class InternController extends Controller
      */
     public function destroy(Intern $intern): RedirectResponse
     {
-        // Only finished (Selesai) or deactivated (Non Aktif) interns may be
-        // archived; upcoming and active participants must stay in the list.
+        // Only finished (Selesai) interns may be archived; upcoming and active
+        // participants must stay in the list.
         if (! $intern->canBeArchived()) {
             return redirect()
                 ->back()
-                ->with('error', 'Hanya peserta dengan status Selesai atau Non Aktif yang dapat diarsipkan.');
+                ->with('error', 'Hanya peserta dengan status Selesai yang dapat diarsipkan.');
         }
 
         $intern->delete();
@@ -247,8 +246,7 @@ class InternController extends Controller
      * The master-data references are authoritative; the legacy free-text
      * columns are also filled (denormalised) so existing reports and exports
      * that read them keep working and historical records stay human-readable.
-     * The stored status is derived from the dates unless the administrator has
-     * explicitly deactivated the intern.
+     * The stored status is a snapshot of the date-derived status.
      *
      * @param  array<string, mixed>  $data
      * @return array<string, mixed>
@@ -275,24 +273,20 @@ class InternController extends Controller
     }
 
     /**
-     * Derive the stored status from the active flag and the internship dates.
+     * Derive the stored status snapshot from the internship dates.
      *
-     * A deactivated intern is stored as INACTIVE. Otherwise the status is the
-     * date-derived value (upcoming / active / completed) so it never needs to
-     * be maintained by hand.
+     * Saving always writes the date-derived value (upcoming / active /
+     * completed), which also replaces a legacy `inactive` left by the removed
+     * manual deactivation. Decisions never read this column; they use
+     * {@see Intern::effectiveStatus()}.
      *
      * @param  array<string, mixed>  $data
      */
     private function resolveStatus(array $data): string
     {
-        if (! ($data['is_active'] ?? true)) {
-            return Intern::STATUS_INACTIVE;
-        }
-
         return (new Intern([
             'start_date' => $data['start_date'],
             'end_date' => $data['end_date'],
-            'status' => Intern::STATUS_ACTIVE,
         ]))->effectiveStatus();
     }
 }

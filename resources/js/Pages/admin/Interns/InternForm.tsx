@@ -1,5 +1,4 @@
 import Autocomplete, { AutocompleteOption } from "@/Components/Autocomplete";
-import Checkbox from "@/Components/Checkbox";
 import InputError from "@/Components/InputError";
 import InputLabel from "@/Components/InputLabel";
 import MaterialIcon from "@/Components/MaterialIcon";
@@ -9,7 +8,7 @@ import TextInput from "@/Components/TextInput";
 import { postJson } from "@/lib/http";
 import { Intern, InternProgram } from "@/types";
 import { Link, useForm } from "@inertiajs/react";
-import { FormEventHandler, useState } from "react";
+import { FormEventHandler, useRef, useState } from "react";
 
 interface InternFormData {
     name: string;
@@ -22,7 +21,6 @@ interface InternFormData {
     nim: string;
     start_date: string;
     end_date: string;
-    is_active: boolean;
     [key: string]: string | number | boolean;
 }
 
@@ -53,8 +51,17 @@ export default function InternForm({
             nim: intern?.nim ?? "",
             start_date: intern?.start_date ?? "",
             end_date: intern?.end_date ?? "",
-            is_active: intern ? intern.status !== "inactive" : true,
         });
+
+    // The end date may not precede the start date. A cleared field keeps the
+    // registered date when editing, so the check uses the effective dates.
+    const endDateRef = useRef<{ focus: () => void }>(null);
+    const effectiveStartDate = data.start_date || intern?.start_date || "";
+    const effectiveEndDate = data.end_date || intern?.end_date || "";
+    const endBeforeStart =
+        effectiveStartDate !== "" &&
+        effectiveEndDate !== "" &&
+        effectiveEndDate < effectiveStartDate;
 
     // Display names for the autocomplete fields when editing. The relation
     // names are preferred, falling back to the denormalised text columns.
@@ -116,6 +123,11 @@ export default function InternForm({
 
     const submit: FormEventHandler = (e) => {
         e.preventDefault();
+
+        if (endBeforeStart) {
+            endDateRef.current?.focus();
+            return;
+        }
 
         if (isEdit && intern) {
             put(route("admin.interns.update", intern.id));
@@ -385,40 +397,24 @@ export default function InternForm({
                         <TextInput
                             id="end_date"
                             type="date"
+                            ref={endDateRef}
                             className="mt-1 block w-full"
                             value={data.end_date}
+                            min={effectiveStartDate || undefined}
+                            aria-invalid={endBeforeStart || undefined}
                             onChange={(e) =>
                                 setData("end_date", e.target.value)
                             }
                         />
                         <InputError
                             className="mt-2"
-                            message={errors.end_date}
-                        />
-                    </div>
-                </div>
-
-                <div className="mt-4 rounded-md border border-gray-200 bg-gray-50 p-4">
-                    <label className="flex items-start gap-3">
-                        <Checkbox
-                            checked={data.is_active}
-                            onChange={(e) =>
-                                setData("is_active", e.target.checked)
+                            message={
+                                endBeforeStart
+                                    ? "Tanggal selesai tidak boleh sebelum tanggal mulai. Pilih tanggal selesai yang valid."
+                                    : errors.end_date
                             }
                         />
-                        <span className="text-sm">
-                            <span className="font-medium text-gray-800">
-                                Akun aktif
-                            </span>
-                            <span className="mt-0.5 block text-gray-500">
-                                Status magang (akan datang, aktif, selesai)
-                                dihitung otomatis dari tanggal mulai dan
-                                selesai. Nonaktifkan untuk mencabut akses
-                                peserta secara manual.
-                            </span>
-                        </span>
-                    </label>
-                    <InputError className="mt-2" message={errors.is_active} />
+                    </div>
                 </div>
             </section>
 

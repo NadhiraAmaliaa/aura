@@ -49,20 +49,11 @@ class StoreInternRequest extends FormRequest
                     fn ($query) => $query->where('university_id', $this->integer('university_id'))
                 ),
             ],
-            'start_date' => ['required', 'date'],
-            'end_date' => ['required', 'date', 'after_or_equal:start_date'],
-            'is_active' => ['boolean'],
+            // Calendar dates exactly as picked in <input type="date">; anything
+            // timezone-qualified would be stored as a different day.
+            'start_date' => ['required', 'date_format:Y-m-d'],
+            'end_date' => ['required', 'date_format:Y-m-d', 'after_or_equal:start_date'],
         ];
-    }
-
-    /**
-     * Prepare the data for validation.
-     */
-    protected function prepareForValidation(): void
-    {
-        $this->merge([
-            'is_active' => $this->has('is_active') ? $this->boolean('is_active') : true,
-        ]);
     }
 
     /**
@@ -75,6 +66,8 @@ class StoreInternRequest extends FormRequest
         return [
             'nim.unique' => 'NIM tersebut sudah terdaftar pada universitas yang dipilih.',
             'study_program_id.exists' => 'Program studi tidak valid untuk universitas yang dipilih.',
+            'start_date.date_format' => 'Format tanggal mulai tidak valid.',
+            'end_date.date_format' => 'Format tanggal selesai tidak valid.',
         ];
     }
 

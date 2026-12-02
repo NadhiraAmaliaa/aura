@@ -98,7 +98,6 @@ export default function Index({
     const statusOptions = [
         { value: "upcoming", label: "Akan Datang", dot: "#f59e0b" },
         { value: "active", label: "Aktif", dot: "#22c55e" },
-        { value: "inactive", label: "Nonaktif", dot: "#9ca3af" },
         { value: "completed", label: "Selesai", dot: "#38bdf8" },
     ];
 
@@ -140,10 +139,9 @@ export default function Index({
     const openArchive = (intern: Intern) => setArchiving(intern);
     const openRestore = (intern: Intern) => setRestoring(intern);
 
-    // Only finished (Selesai) or deactivated (Non Aktif) interns may be archived.
+    // Only finished (Selesai) interns may be archived.
     const canArchive = (intern: Intern) =>
-        intern.effective_status === "completed" ||
-        intern.effective_status === "inactive";
+        intern.effective_status === "completed";
 
     const columns: Column<Intern>[] = [
         {
@@ -231,7 +229,7 @@ export default function Index({
                                           label={
                                               canArchive(intern)
                                                   ? "Arsipkan peserta"
-                                                  : "Hanya peserta Selesai atau Non Aktif yang dapat diarsipkan"
+                                                  : "Hanya peserta Selesai yang dapat diarsipkan"
                                           }
                                           tone="archive"
                                           disabled={!canArchive(intern)}

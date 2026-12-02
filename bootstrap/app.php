@@ -16,11 +16,13 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->web(append: [
             \App\Http\Middleware\HandleInertiaRequests::class,
             \Illuminate\Http\Middleware\AddLinkHeadersForPreloadedAssets::class,
+            // The web app is for administrators and supervisors only; interns
+            // use AURA Mobile (the API group is not affected).
+            \App\Http\Middleware\EnsureStaffWebAccess::class,
         ]);
 
         $middleware->alias([
             'role' => \App\Http\Middleware\EnsureUserHasRole::class,
-            'intern.active' => \App\Http\Middleware\EnsureInternIsActive::class,
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {

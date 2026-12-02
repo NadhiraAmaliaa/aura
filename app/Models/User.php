@@ -92,17 +92,16 @@ class User extends Authenticatable
     }
 
     /**
-     * Get the dashboard route name based on the user's role.
+     * Get the web dashboard route name.
      *
-     * Supervisors reuse the administrator dashboard and pages; their view is
-     * scoped to their division by the controllers.
+     * The web app is for internal staff only (interns use AURA Mobile and are
+     * signed out by EnsureStaffWebAccess). Supervisors reuse the administrator
+     * dashboard and pages; their view is scoped to their division by the
+     * controllers.
      */
     public function dashboardRoute(): string
     {
-        return match ($this->role) {
-            'admin', 'supervisor' => 'admin.dashboard',
-            default => 'intern.dashboard',
-        };
+        return 'admin.dashboard';
     }
 
     /**
