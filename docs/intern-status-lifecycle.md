@@ -17,7 +17,9 @@ registered end date (or start date) in the intern form.
 There is **no manual deactivation** for interns. The former "Akun aktif"
 checkbox and the `Nonaktif` status were removed. Staff accounts (admin and
 supervisor) keep their own activation control (`users.is_active`), which is
-unrelated to the intern lifecycle.
+unrelated to the intern lifecycle. Deactivating a staff account blocks new
+logins and signs out its open web sessions (including "remember me") on their
+next request.
 
 Interns use **AURA Mobile only**. The web application is restricted to
 administrators and supervisors: there is no intern web login, and any other
