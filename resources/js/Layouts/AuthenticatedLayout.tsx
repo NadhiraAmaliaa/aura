@@ -126,27 +126,6 @@ const adminNav: NavEntry[] = [
     },
 ];
 
-const internNav: NavEntry[] = [
-    {
-        label: "Dashboard",
-        icon: "dashboard",
-        routeName: "intern.dashboard",
-        activePattern: "intern.dashboard",
-    },
-    {
-        label: "Absensi",
-        icon: "fingerprint",
-        routeName: "intern.attendance.index",
-        activePattern: "intern.attendance.*",
-    },
-    {
-        label: "Pengajuan Izin",
-        icon: "event_available",
-        routeName: "intern.leave-requests.index",
-        activePattern: "intern.leave-requests.*",
-    },
-];
-
 // Supervisors reuse the administrator pages but only see a subset of the
 // navigation; their data is scoped to their division by the backend.
 const supervisorNav: NavEntry[] = [
@@ -252,14 +231,9 @@ export default function AuthenticatedLayout({
         );
     };
 
-    const navItems = user.is_admin
-        ? adminNav
-        : user.is_supervisor
-          ? supervisorNav
-          : internNav;
-    const homeRoute = route(
-        user.is_intern ? "intern.dashboard" : "admin.dashboard",
-    );
+    // The web app is staff-only: administrators and supervisors.
+    const navItems = user.is_admin ? adminNav : supervisorNav;
+    const homeRoute = route("admin.dashboard");
 
     return (
         <div className="min-h-screen bg-slate-100 text-on-surface">
@@ -312,9 +286,7 @@ export default function AuthenticatedLayout({
                                     <p className="text-[10px] uppercase tracking-wider text-white/80">
                                         {user.is_admin
                                             ? "Administrator"
-                                            : user.is_supervisor
-                                              ? "Mentor"
-                                              : "Peserta Magang"}
+                                            : "Mentor"}
                                     </p>
                                 </div>
                                 <div className="flex h-10 w-10 items-center justify-center rounded-full border-2 border-white/30 bg-white/15 text-sm font-bold text-white">

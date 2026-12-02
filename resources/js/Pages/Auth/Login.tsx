@@ -14,7 +14,6 @@ export default function Login({ status }: { status?: string }) {
     const asset = useAssetUrl();
 
     const { data, setData, post, processing, errors, reset } = useForm({
-        login_as: "admin",
         nik: "",
         password: "",
         remember: false,

@@ -2,7 +2,6 @@
 
 namespace App\Http\Requests\Auth;
 
-use App\Models\Intern;
 use App\Models\User;
 use Illuminate\Auth\Events\Lockout;
 use Illuminate\Contracts\Validation\ValidationRule;
@@ -13,6 +12,12 @@ use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
+/**
+ * Web login for internal staff (administrators and supervisors) only.
+ *
+ * Interns use AURA Mobile, which authenticates through the API; the web has
+ * no intern login mode, so intern credentials never create a web session.
+ */
 class LoginRequest extends FormRequest
 {
     /**
@@ -24,28 +29,13 @@ class LoginRequest extends FormRequest
     }
 
     /**
-     * Get the validation rules that apply to the request.
-     *
-     * Two login modes are supported:
-     *  - admin: NIK + password.
-     *  - intern: university + NIM + password. A NIM is only unique within a
-     *    single university, so the identity is the (university, NIM) pair.
+     * Get the validation rules that apply to the request: NIK + password.
      *
      * @return array<string, ValidationRule|array<mixed>|string>
      */
     public function rules(): array
     {
-        if ($this->isInternLogin()) {
-            return [
-                'login_as' => ['required', 'in:admin,intern'],
-                'university_id' => ['required', 'integer', 'exists:universities,id'],
-                'nim' => ['required', 'string', 'max:50'],
-                'password' => ['required', 'string'],
-            ];
-        }
-
         return [
-            'login_as' => ['nullable', 'in:admin,intern'],
             'nik' => ['required', 'string', 'max:50'],
             'password' => ['required', 'string'],
         ];
@@ -59,19 +49,9 @@ class LoginRequest extends FormRequest
     public function attributes(): array
     {
         return [
-            'university_id' => 'universitas',
-            'nim' => 'NIM',
             'nik' => 'NIK',
             'password' => 'kata sandi',
         ];
-    }
-
-    /**
-     * Whether the request is an intern (university + NIM) login.
-     */
-    public function isInternLogin(): bool
-    {
-        return $this->input('login_as') === 'intern';
     }
 
     /**
@@ -83,15 +63,11 @@ class LoginRequest extends FormRequest
     {
         $this->ensureIsNotRateLimited();
 
-        $authenticated = $this->isInternLogin()
-            ? $this->authenticateIntern()
-            : $this->authenticateAdmin();
-
-        if (! $authenticated) {
+        if (! $this->authenticateStaff()) {
             RateLimiter::hit($this->throttleKey());
 
             throw ValidationException::withMessages([
-                $this->errorField() => trans('auth.failed'),
+                'nik' => trans('auth.failed'),
             ]);
         }
 
@@ -103,11 +79,11 @@ class LoginRequest extends FormRequest
      * NIK + password.
      *
      * The NIK doubles as the username. Only active admin and supervisor
-     * accounts can sign in through this path; interns have a null NIK and
-     * authenticate separately. Uses the query builder and hasher only (no raw
+     * accounts can sign in; any other account (including interns) is rejected
+     * like unknown credentials. Uses the query builder and hasher only (no raw
      * SQL) so it stays portable.
      */
-    protected function authenticateAdmin(): bool
+    protected function authenticateStaff(): bool
     {
         $user = User::query()
             ->where('nik', (string) $this->input('nik'))
@@ -131,47 +107,6 @@ class LoginRequest extends FormRequest
     }
 
     /**
-     * Authenticate an intern using university + NIM + password.
-     *
-     * The intern is resolved by the (university, NIM) pair, then the linked
-     * user account is signed in after verifying the password. Uses the query
-     * builder and the hasher only (no raw SQL), so it stays portable.
-     */
-    protected function authenticateIntern(): bool
-    {
-        $intern = Intern::query()
-            ->with('user')
-            ->where('university_id', $this->integer('university_id'))
-            ->where('nim', (string) $this->input('nim'))
-            ->first();
-
-        $user = $intern?->user;
-
-        if ($user === null || $user->role !== 'intern') {
-            // Run a dummy hash check to reduce user-enumeration timing leaks.
-            Hash::check((string) $this->input('password'), '$2y$12$'.str_repeat('0', 53));
-
-            return false;
-        }
-
-        if (! Hash::check((string) $this->input('password'), $user->password)) {
-            return false;
-        }
-
-        Auth::login($user, $this->boolean('remember'));
-
-        return true;
-    }
-
-    /**
-     * The field that login errors should be attached to for the active mode.
-     */
-    protected function errorField(): string
-    {
-        return $this->isInternLogin() ? 'nim' : 'nik';
-    }
-
-    /**
      * Ensure the login request is not rate limited.
      *
      * @throws ValidationException
@@ -187,7 +122,7 @@ class LoginRequest extends FormRequest
         $seconds = RateLimiter::availableIn($this->throttleKey());
 
         throw ValidationException::withMessages([
-            $this->errorField() => trans('auth.throttle', [
+            'nik' => trans('auth.throttle', [
                 'seconds' => $seconds,
                 'minutes' => ceil($seconds / 60),
             ]),
@@ -199,10 +134,6 @@ class LoginRequest extends FormRequest
      */
     public function throttleKey(): string
     {
-        $identifier = $this->isInternLogin()
-            ? $this->integer('university_id').':'.$this->input('nim')
-            : (string) $this->input('nik');
-
-        return Str::transliterate(Str::lower($identifier).'|'.$this->ip());
+        return Str::transliterate(Str::lower((string) $this->input('nik')).'|'.$this->ip());
     }
 }

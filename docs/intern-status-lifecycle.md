@@ -19,11 +19,19 @@ checkbox and the `Nonaktif` status were removed. Staff accounts (admin and
 supervisor) keep their own activation control (`users.is_active`), which is
 unrelated to the intern lifecycle.
 
+Interns use **AURA Mobile only**. The web application is restricted to
+administrators and supervisors: there is no intern web login, and any other
+signed-in web session (for example one left over from the removed intern web
+portal, including a "remember me" session) is signed out and redirected to the
+login page with the message "Akun peserta magang hanya dapat digunakan melalui
+aplikasi AURA Mobile." (`EnsureStaffWebAccess`, web routes only; mobile API
+tokens are not affected).
+
 ## What each status allows
 
 | | Akan Datang | Aktif | Selesai |
 |---|---|---|---|
-| Web portal and mobile login | yes (view only) | yes | no |
+| AURA Mobile login | yes (view only) | yes | no |
 | Check-in / check-out | no | yes | no |
 | Leave requests, early departure letter | yes | yes | no |
 | Archive (soft delete) | no | no | yes |
@@ -48,7 +56,7 @@ needed.
 ## Pre-deployment check (legacy `inactive` values)
 
 Because `inactive` is now ignored, an intern who was previously deactivated
-**regains access** (web portal, mobile login, check-in/out, leave and the early
+**regains access** (AURA Mobile login, check-in/out, leave and the early
 departure letter) if today falls within their registered internship period.
 Before deploying this change to an environment, review every affected intern
 manually:

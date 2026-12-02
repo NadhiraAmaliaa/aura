@@ -1,38 +1,4 @@
-import {
-    AttendanceStatus,
-    LeaveStatus,
-    LeaveType,
-    NonWorkingDayType,
-    WorkMode,
-} from "@/types";
-
-export const attendanceStatusLabels: Record<AttendanceStatus, string> = {
-    present: "Hadir",
-    late: "Terlambat",
-    sick: "Sakit",
-    permission: "Izin",
-    absent: "Alpha",
-};
-
-export const attendanceStatusBadge: Record<AttendanceStatus, string> = {
-    present: "bg-green-100 text-green-800",
-    late: "bg-yellow-100 text-yellow-800",
-    sick: "bg-blue-100 text-blue-800",
-    permission: "bg-indigo-100 text-indigo-800",
-    absent: "bg-red-100 text-red-800",
-};
-
-export const workModeLabels: Record<WorkMode, string> = {
-    wfo: "WFO",
-    wfh: "WFH",
-    dinas: "Dinas",
-};
-
-export const workModeBadge: Record<WorkMode, string> = {
-    wfo: "bg-green-100 text-green-800",
-    wfh: "bg-sky-100 text-sky-800",
-    dinas: "bg-purple-100 text-purple-800",
-};
+import { LeaveStatus, LeaveType, NonWorkingDayType } from "@/types";
 
 export const leaveTypeLabels: Record<LeaveType, string> = {
     izin: "Izin",
@@ -43,12 +9,6 @@ export const leaveStatusLabels: Record<LeaveStatus, string> = {
     pending: "Menunggu",
     approved: "Disetujui",
     rejected: "Ditolak",
-};
-
-export const leaveStatusBadge: Record<LeaveStatus, string> = {
-    pending: "bg-yellow-100 text-yellow-800",
-    approved: "bg-green-100 text-green-800",
-    rejected: "bg-red-100 text-red-800",
 };
 
 export const nonWorkingDayTypeLabels: Record<NonWorkingDayType, string> = {
@@ -70,12 +30,6 @@ export const internStatusLabels: Record<string, string> = {
     upcoming: "Akan Datang",
     active: "Aktif",
     completed: "Selesai",
-};
-
-export const internStatusBadge: Record<string, string> = {
-    upcoming: "bg-amber-100 text-amber-800",
-    active: "bg-green-100 text-green-800",
-    completed: "bg-blue-100 text-blue-800",
 };
 
 export const internStatusBadgeTone: Record<

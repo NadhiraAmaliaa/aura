@@ -198,35 +198,36 @@ class InternStatusLifecycleTest extends TestCase
         $this->assertFalse($supervisor->refresh()->is_active);
         auth()->logout();
 
-        $this->post('/login', ['login_as' => 'admin', 'nik' => '7001', 'password' => 'password']);
+        $this->post('/login', ['nik' => '7001', 'password' => 'password']);
         $this->assertGuest();
 
         $this->actingAs($this->admin)->put(route('admin.users.update', $supervisor), $payload(true))->assertSessionHasNoErrors();
         $this->assertTrue($supervisor->refresh()->is_active);
         auth()->logout();
 
-        $this->post('/login', ['login_as' => 'admin', 'nik' => '7001', 'password' => 'password']);
+        $this->post('/login', ['nik' => '7001', 'password' => 'password']);
         $this->assertAuthenticatedAs($supervisor);
     }
 
-    public function test_web_portal_access_follows_the_registered_dates(): void
+    public function test_interns_cannot_use_the_web_in_any_status(): void
     {
-        $legacy = $this->legacyInactiveIntern();
-        $upcoming = $this->intern('Akan Datang', '2026-07-07', '2026-12-31');
-        $completed = $this->intern('Selesai', '2026-01-01', '2026-07-05');
+        // The web app is staff-only regardless of the internship dates; interns
+        // use AURA Mobile (covered by the mobile tests below).
+        foreach ([
+            $this->legacyInactiveIntern(),
+            $this->intern('Akan Datang', '2026-07-07', '2026-12-31'),
+            $this->intern('Aktif', '2026-07-01', '2026-12-31'),
+            $this->intern('Selesai', '2026-01-01', '2026-07-05'),
+        ] as $intern) {
+            $this->post('/login', [
+                'login_as' => 'intern', 'university_id' => $intern->university_id,
+                'nim' => $intern->nim, 'password' => 'password',
+            ])->assertSessionHasErrors('nik');
+            $this->assertGuest();
 
-        $this->post('/login', ['login_as' => 'intern', 'university_id' => $legacy->university_id, 'nim' => $legacy->nim, 'password' => 'password']);
-        $this->assertAuthenticatedAs($legacy->user);
-        $this->get(route('intern.dashboard'))->assertOk();
-        auth()->logout();
-
-        $this->actingAs($upcoming->user)->get(route('intern.dashboard'))->assertOk();
-        auth()->logout();
-
-        $this->actingAs($completed->user)->get(route('intern.dashboard'))
-            ->assertRedirect(route('login'))
-            ->assertSessionHas('error', 'Masa magang Anda telah berakhir (berakhir 05-07-2026), sehingga tidak dapat melakukan absensi.');
-        $this->assertGuest();
+            $this->actingAs($intern->user)->get('/dashboard')->assertRedirect(route('login'));
+            $this->assertGuest();
+        }
     }
 
     public function test_mobile_login_follows_the_registered_dates(): void
