@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\StoreDivisionRequest;
 use App\Http\Requests\UpdateDivisionRequest;
 use App\Models\Division;
+use App\Models\User;
 use Illuminate\Http\RedirectResponse;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -81,6 +82,16 @@ class DivisionController extends Controller
             return redirect()
                 ->route('admin.divisions.index')
                 ->with('error', 'Divisi tidak dapat dihapus karena masih memiliki peserta. Nonaktifkan divisi jika tidak digunakan lagi.');
+        }
+
+        // Deleting the division would clear the supervisor's division
+        // (users.division_id is nullOnDelete) and leave the account without a
+        // scope, so a division that still has a supervisor (active or not) is
+        // kept as well.
+        if (User::query()->where('division_id', $division->id)->exists()) {
+            return redirect()
+                ->route('admin.divisions.index')
+                ->with('error', 'Divisi tidak dapat dihapus karena masih memiliki Mentor. Nonaktifkan divisi jika tidak digunakan lagi.');
         }
 
         $division->delete();
