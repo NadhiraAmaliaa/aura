@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Models\Concerns\SerializesDateOnlyAttributes;
+use App\Services\AttendanceService;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -279,6 +280,24 @@ class Intern extends Model
      */
     public function canAccessPortal(?Carbon $date = null): bool
     {
+        return ! $this->hasEnded($date);
+    }
+
+    /**
+     * Whether an existing AURA Mobile session (API token) may still be used.
+     *
+     * Signing in is refused once the internship has ended (see
+     * canAccessPortal()), but a session that is already open stays usable for
+     * the offline retention window after the end date, so attendance captured
+     * on the last days can still be synchronised. The session therefore never
+     * ends while the server would still accept such a capture; it ends on the
+     * day after that window. The status and attendance rules are unaffected.
+     */
+    public function allowsMobileSession(?Carbon $date = null): bool
+    {
+        $date = ($date ?? Carbon::today())->copy()
+            ->subDays(AttendanceService::OFFLINE_RETENTION_DAYS);
+
         return ! $this->hasEnded($date);
     }
 
