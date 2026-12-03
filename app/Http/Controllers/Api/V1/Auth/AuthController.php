@@ -13,6 +13,7 @@ use App\Models\User;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Storage;
 
@@ -84,14 +85,23 @@ class AuthController extends Controller
     /**
      * Update the authenticated user's password.
      *
-     * Leaves the current token valid so the mobile session is not interrupted
-     * by the change.
+     * Signs the intern out of AURA Mobile on every other device. The token used
+     * for this request stays valid, so the session on this phone is not
+     * interrupted by the change.
      */
     public function updatePassword(UpdatePasswordRequest $request): JsonResponse
     {
-        $request->user()->update([
-            'password' => Hash::make($request->validated('password')),
-        ]);
+        $user = $request->user();
+
+        DB::transaction(function () use ($request, $user): void {
+            $user->update([
+                'password' => Hash::make($request->validated('password')),
+            ]);
+
+            $user->tokens()
+                ->whereKeyNot($user->currentAccessToken()->getKey())
+                ->delete();
+        });
 
         return response()->json([
             'message' => 'Kata sandi berhasil diperbarui.',

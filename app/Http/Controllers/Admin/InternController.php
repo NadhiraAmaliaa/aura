@@ -190,11 +190,22 @@ class InternController extends Controller
                 'name' => $data['name'],
             ];
 
-            if (! empty($data['password'])) {
+            $resetsPassword = ! empty($data['password']);
+
+            if ($resetsPassword) {
                 $userData['password'] = $data['password'];
             }
 
             $intern->user->update($userData);
+
+            if ($resetsPassword) {
+                // A password reset signs the intern out of AURA Mobile on every
+                // device (e.g. a lost phone) and stops push notifications to
+                // those devices. The app registers for push again after the
+                // next sign-in.
+                $intern->user->tokens()->delete();
+                $intern->user->deviceTokens()->delete();
+            }
 
             $intern->update($this->internAttributes($data));
         });

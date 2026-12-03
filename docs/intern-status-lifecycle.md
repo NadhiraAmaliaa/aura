@@ -42,6 +42,28 @@ Archived interns can be restored unchanged. Reporting and the Excel export
 always show each intern for their registered internship period, whether or not
 they are archived; absences follow the normal attendance rules.
 
+## AURA Mobile sessions
+
+AURA Mobile signs in with a separate access token per device. Apart from
+signing out in the app, a session ends when:
+
+- **the intern changes their own password in the app:** every other device is
+  signed out; the phone used for the change stays signed in;
+- **an administrator sets a new password in the intern form:** the intern is
+  signed out on every device (for example a lost phone) and their push
+  notification registrations are removed. The app registers for push again
+  after the next sign-in. Saving the form without a new password changes
+  nothing.
+
+A signed-out phone keeps its unsent offline attendance and sends it after the
+intern signs in again, as long as the server still accepts it (captured within
+the last five days).
+
+**Limitation:** a completed intern cannot sign in again, so resetting the
+password of a completed intern whose phone still holds unsent attendance means
+that attendance can never be sent. Avoid resetting a completed intern's
+password until five days after their end date.
+
 ## The stored `status` column
 
 `interns.status` is a plain string column (no database constraint). The admin
