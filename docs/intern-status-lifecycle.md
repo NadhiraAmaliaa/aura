@@ -53,7 +53,9 @@ signing out in the app, a session ends when:
   signed out on every device (for example a lost phone) and their push
   notification registrations are removed. The app registers for push again
   after the next sign-in. Saving the form without a new password changes
-  nothing.
+  nothing;
+- **the intern is archived:** the intern is signed out on every device.
+  Restoring the intern does not bring those sessions back.
 
 A signed-out phone keeps its unsent offline attendance and sends it after the
 intern signs in again, as long as the server still accepts it (captured within
@@ -62,7 +64,10 @@ the last five days).
 **Limitation:** a completed intern cannot sign in again, so resetting the
 password of a completed intern whose phone still holds unsent attendance means
 that attendance can never be sent. Avoid resetting a completed intern's
-password until five days after their end date.
+password until five days after their end date. The same applies to archiving:
+archive a completed intern only from five days after their end date. (This was
+already true before sessions were ended on archiving: the server never accepts
+attendance for an archived intern.)
 
 ## The stored `status` column
 

@@ -220,7 +220,9 @@ class InternController extends Controller
      *
      * The record is never destroyed: the linked user account, attendance
      * history and leave requests are all preserved so the participant can be
-     * restored later and stays available in reports and exports.
+     * restored later and stays available in reports and exports. Archiving
+     * signs the intern out of AURA Mobile on every device; restoring does not
+     * bring those sessions back.
      */
     public function destroy(Intern $intern): RedirectResponse
     {
@@ -232,7 +234,10 @@ class InternController extends Controller
                 ->with('error', 'Hanya peserta dengan status Selesai yang dapat diarsipkan.');
         }
 
-        $intern->delete();
+        DB::transaction(function () use ($intern): void {
+            $intern->delete();
+            $intern->user->tokens()->delete();
+        });
 
         return redirect()
             ->back()
