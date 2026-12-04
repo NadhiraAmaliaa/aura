@@ -1,0 +1,19 @@
+# AURA - the project root is NOT a web root.
+#
+# Only the public/ folder may be served. Everything else (.env, storage/ with
+# logs, private uploads and Firebase credentials, vendor/, source code,
+# composer.* ...) must never be reachable over HTTP. This matters when the app
+# lives inside an Apache document root and is reached through a sub-folder URL
+# such as http://<host>/aura/public/ (XAMPP, htdocs\aura).
+#
+# public/.htaccess re-allows access for that one folder. The proper long-term
+# setup is an Apache DocumentRoot / Alias that points at public/ only, which
+# makes this file unnecessary; see docs/deployment-security.md.
+#
+# Intentionally NOT wrapped in <IfModule>: if the directives cannot be applied
+# (for example AllowOverride is too restrictive) Apache answers 500 instead of
+# silently serving the files, so a broken protection is noticed immediately.
+
+Options -Indexes
+
+Require all denied

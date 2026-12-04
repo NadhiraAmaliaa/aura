@@ -23,7 +23,10 @@ class StoreUserRequest extends FormRequest
      *
      * The NIK doubles as the username, so it is the unique login identity for
      * internal staff. A division is mandatory for supervisors (whose view is
-     * scoped to it) and omitted for administrators.
+     * scoped to it) and omitted for administrators. Every staff account needs
+     * an email that no other AURA account (staff or intern) uses: supervisors
+     * receive leave request emails and administrators recover their password
+     * with it.
      *
      * @return array<string, \Illuminate\Contracts\Validation\ValidationRule|array<mixed>|string>
      */
@@ -32,10 +35,10 @@ class StoreUserRequest extends FormRequest
         return [
             'name' => ['required', 'string', 'max:255'],
             'email' => [
-                'nullable',
-                Rule::requiredIf(fn (): bool => $this->input('role') === 'supervisor'),
+                'required',
                 'email',
                 'max:255',
+                Rule::unique('users', 'email'),
             ],
             'nik' => ['required', 'string', 'max:50', Rule::unique('users', 'nik')],
             'password' => ['required', 'confirmed', Password::min(3)],
@@ -72,8 +75,9 @@ class StoreUserRequest extends FormRequest
         return [
             'nik.unique' => 'NIK tersebut sudah terdaftar.',
             'division_id.required' => 'Divisi wajib dipilih untuk akun supervisor.',
-            'email.required' => 'Email wajib diisi untuk akun supervisor.',
+            'email.required' => 'Email wajib diisi.',
             'email.email' => 'Format email tidak valid.',
+            'email.unique' => 'Email tersebut sudah digunakan oleh akun lain.',
         ];
     }
 

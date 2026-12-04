@@ -11,6 +11,7 @@ use App\Models\InternProgram;
 use App\Models\StudyProgram;
 use App\Models\University;
 use App\Models\User;
+use App\Support\LoginLockout;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -190,13 +191,30 @@ class InternController extends Controller
                 'name' => $data['name'],
             ];
 
-            if (! empty($data['password'])) {
+            $resetsPassword = ! empty($data['password']);
+
+            if ($resetsPassword) {
                 $userData['password'] = $data['password'];
             }
 
             $intern->user->update($userData);
 
+            if ($resetsPassword) {
+                // A password reset signs the intern out of AURA Mobile on every
+                // device (e.g. a lost phone) and stops push notifications to
+                // those devices. The app registers for push again after the
+                // next sign-in.
+                $intern->user->tokens()->delete();
+                $intern->user->deviceTokens()->delete();
+            }
+
             $intern->update($this->internAttributes($data));
+
+            // A new password also lifts the intern's login lockout (for the
+            // institution + NIM now registered); other edits do not.
+            if ($resetsPassword) {
+                LoginLockout::forIntern((int) $intern->university_id, (string) $intern->nim)->clear();
+            }
         });
 
         return redirect()
@@ -209,7 +227,9 @@ class InternController extends Controller
      *
      * The record is never destroyed: the linked user account, attendance
      * history and leave requests are all preserved so the participant can be
-     * restored later and stays available in reports and exports.
+     * restored later and stays available in reports and exports. Archiving
+     * signs the intern out of AURA Mobile on every device; restoring does not
+     * bring those sessions back.
      */
     public function destroy(Intern $intern): RedirectResponse
     {
@@ -221,7 +241,10 @@ class InternController extends Controller
                 ->with('error', 'Hanya peserta dengan status Selesai yang dapat diarsipkan.');
         }
 
-        $intern->delete();
+        DB::transaction(function () use ($intern): void {
+            $intern->delete();
+            $intern->user->tokens()->delete();
+        });
 
         return redirect()
             ->back()

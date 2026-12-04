@@ -101,17 +101,11 @@ export default function UserForm({
                         </p>
                     </div>
                     <div className="sm:col-span-2">
-                        <InputLabel
-                            htmlFor="email"
-                            value={
-                                data.role === "supervisor"
-                                    ? "Email (wajib untuk Mentor)"
-                                    : "Email"
-                            }
-                        />
+                        <InputLabel htmlFor="email" value="Email" />
                         <TextInput
                             id="email"
                             type="email"
+                            required
                             className="mt-1 block w-full"
                             value={data.email}
                             placeholder="contoh@email.com"
@@ -119,6 +113,11 @@ export default function UserForm({
                                 setData("email", event.target.value)
                             }
                         />
+                        <p className="mt-1 text-xs text-on-surface-variant">
+                            {data.role === "admin"
+                                ? "Wajib dan tidak boleh sama dengan akun lain. Digunakan untuk fitur Lupa password."
+                                : "Wajib dan tidak boleh sama dengan akun lain. Digunakan untuk notifikasi pengajuan izin."}
+                        </p>
                         <InputError className="mt-2" message={errors.email} />
                     </div>
                     <div className="sm:col-span-2">

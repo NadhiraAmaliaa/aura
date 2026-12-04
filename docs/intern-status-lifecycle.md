@@ -17,7 +17,9 @@ registered end date (or start date) in the intern form.
 There is **no manual deactivation** for interns. The former "Akun aktif"
 checkbox and the `Nonaktif` status were removed. Staff accounts (admin and
 supervisor) keep their own activation control (`users.is_active`), which is
-unrelated to the intern lifecycle.
+unrelated to the intern lifecycle. Deactivating a staff account blocks new
+logins and signs out its open web sessions (including "remember me") on their
+next request.
 
 Interns use **AURA Mobile only**. The web application is restricted to
 administrators and supervisors: there is no intern web login, and any other
@@ -32,13 +34,63 @@ tokens are not affected).
 | | Akan Datang | Aktif | Selesai |
 |---|---|---|---|
 | AURA Mobile login | yes (view only) | yes | no |
+| Existing AURA Mobile session | yes | yes | until 5 days after the end date |
 | Check-in / check-out | no | yes | no |
 | Leave requests, early departure letter | yes | yes | no |
 | Archive (soft delete) | no | no | yes |
 
-Archived interns can be restored unchanged. Reporting and the Excel export
+Archived interns can be restored unchanged. Signing in to AURA Mobile with the
+right password, a completed or archived intern gets the same answer, "Masa
+magang Anda telah berakhir.", and no session. Reporting and the Excel export
 always show each intern for their registered internship period, whether or not
 they are archived; absences follow the normal attendance rules.
+
+## AURA Mobile sessions
+
+AURA Mobile signs in with a separate access token per device. Apart from
+signing out in the app, a session ends when:
+
+- **the intern changes their own password in the app:** every other device is
+  signed out; the phone used for the change stays signed in;
+- **an administrator sets a new password in the intern form:** the intern is
+  signed out on every device (for example a lost phone) and their push
+  notification registrations are removed. The app registers for push again
+  after the next sign-in. Saving the form without a new password changes
+  nothing;
+- **the intern is archived:** the intern is signed out on every device.
+  Restoring the intern does not bring those sessions back;
+- **five days have passed since the end date:** signing in is refused from the
+  day after the end date, but a session that is already open keeps working
+  until the end of the fifth day after it (`Intern::allowsMobileSession()`).
+  This is the same five-day window in which the server accepts offline
+  attendance (`AttendanceService::OFFLINE_RETENTION_DAYS`), so attendance
+  captured on the last days can still be sent and the session never ends while
+  a capture could still be accepted. The intern is Selesai from the first day
+  after the end date as usual and cannot record new attendance. If the end
+  date is extended, the session works again.
+
+A refused session gets the standard `401` response. A signed-out phone keeps
+its unsent offline attendance and sends it after the intern signs in again, as
+long as the server still accepts it (captured within the last five days). Until
+the app signs out automatically on a `401` (planned app update), a phone whose
+session ends while the app is open shows "Your session has expired" errors
+until the intern taps Keluar or reopens the app.
+
+The five-day session window is counted in Asia/Jakarta, while an attendance
+date follows the phone's time zone. Phones in WIB, WITA and WIT are fully
+covered; only a phone set to a time zone west of WIB could have last-day
+attendance refused up to that time difference before the five days run out.
+
+Sessions of upcoming and active interns have no fixed expiry; a general token
+expiry is deferred.
+
+**Limitation:** a completed intern cannot sign in again, so resetting the
+password of a completed intern whose phone still holds unsent attendance means
+that attendance can never be sent. Avoid resetting a completed intern's
+password until five days after their end date. The same applies to archiving:
+archive a completed intern only from five days after their end date. (This was
+already true before sessions were ended on archiving: the server never accepts
+attendance for an archived intern.)
 
 ## The stored `status` column
 
@@ -76,4 +128,5 @@ For each row, decide before the deployment:
   while archived; check the end date before any restore.
 
 Do not run bulk updates; each record must be reviewed individually. Existing
-mobile tokens are not revoked by this change (tracked separately).
+mobile sessions follow [AURA Mobile sessions](#aura-mobile-sessions): setting
+the end date to the last internship day ends the session five days later.

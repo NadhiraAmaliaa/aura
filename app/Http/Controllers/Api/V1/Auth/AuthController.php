@@ -13,6 +13,7 @@ use App\Models\User;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Storage;
 
@@ -34,9 +35,9 @@ class AuthController extends Controller
         $intern = $this->loadInternProfile($user)->intern;
 
         // Authorization gate: only interns whose internship has not finished
-        // may obtain a token. Upcoming interns are
+        // and who are not archived may obtain a token. Upcoming interns are
         // allowed in so they can see their (not-yet-started) portal.
-        if ($intern === null || ! $intern->canAccessPortal()) {
+        if ($intern === null || $intern->trashed() || ! $intern->canAccessPortal()) {
             return response()->json([
                 'message' => $this->portalBlockedReason($intern),
             ], Response::HTTP_FORBIDDEN);
@@ -84,14 +85,23 @@ class AuthController extends Controller
     /**
      * Update the authenticated user's password.
      *
-     * Leaves the current token valid so the mobile session is not interrupted
-     * by the change.
+     * Signs the intern out of AURA Mobile on every other device. The token used
+     * for this request stays valid, so the session on this phone is not
+     * interrupted by the change.
      */
     public function updatePassword(UpdatePasswordRequest $request): JsonResponse
     {
-        $request->user()->update([
-            'password' => Hash::make($request->validated('password')),
-        ]);
+        $user = $request->user();
+
+        DB::transaction(function () use ($request, $user): void {
+            $user->update([
+                'password' => Hash::make($request->validated('password')),
+            ]);
+
+            $user->tokens()
+                ->whereKeyNot($user->currentAccessToken()->getKey())
+                ->delete();
+        });
 
         return response()->json([
             'message' => 'Kata sandi berhasil diperbarui.',
@@ -164,13 +174,13 @@ class AuthController extends Controller
 
     /**
      * Build the Indonesian reason a portal login is refused.
+     *
+     * Completed and archived interns get the same answer.
      */
     protected function portalBlockedReason(?Intern $intern): string
     {
-        if ($intern !== null && $intern->hasEnded()) {
-            $when = $intern->end_date ? ' (berakhir '.$intern->end_date->format('d-m-Y').')' : '';
-
-            return 'Masa magang Anda telah berakhir'.$when.'.';
+        if ($intern !== null && ($intern->trashed() || $intern->hasEnded())) {
+            return 'Masa magang Anda telah berakhir.';
         }
 
         return 'Akun Anda tidak memiliki akses ke portal magang. Silakan hubungi administrator.';

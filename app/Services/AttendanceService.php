@@ -29,8 +29,11 @@ class AttendanceService
 
     /**
      * How many days a queued offline attendance event may still be synced.
+     *
+     * Also how long an AURA Mobile session outlives the internship (see
+     * Intern::allowsMobileSession()), so the two can never drift apart.
      */
-    private const OFFLINE_RETENTION_DAYS = 5;
+    public const OFFLINE_RETENTION_DAYS = 5;
 
     public function __construct(
         private readonly GeofenceService $geofence,

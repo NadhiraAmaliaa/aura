@@ -3,13 +3,12 @@
 namespace App\Http\Requests\Auth;
 
 use App\Models\User;
+use App\Support\LoginLockout;
 use Illuminate\Auth\Events\Lockout;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
-use Illuminate\Support\Facades\RateLimiter;
-use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
 /**
@@ -57,21 +56,24 @@ class LoginRequest extends FormRequest
     /**
      * Attempt to authenticate the request's credentials.
      *
+     * Failures are counted per NIK with progressive cooldowns (LoginLockout);
+     * while a cooldown runs every attempt is refused without being counted.
+     *
      * @throws ValidationException
      */
     public function authenticate(): void
     {
-        $this->ensureIsNotRateLimited();
+        $lockout = LoginLockout::forStaff((string) $this->input('nik'));
+
+        $this->ensureIsNotRateLimited($lockout);
 
         if (! $this->authenticateStaff()) {
-            RateLimiter::hit($this->throttleKey());
-
             throw ValidationException::withMessages([
-                'nik' => trans('auth.failed'),
+                'nik' => $lockout->recordFailure(),
             ]);
         }
 
-        RateLimiter::clear($this->throttleKey());
+        $lockout->clear();
     }
 
     /**
@@ -107,33 +109,22 @@ class LoginRequest extends FormRequest
     }
 
     /**
-     * Ensure the login request is not rate limited.
+     * Refuse the attempt while the NIK's cooldown runs (not counted).
      *
      * @throws ValidationException
      */
-    public function ensureIsNotRateLimited(): void
+    public function ensureIsNotRateLimited(LoginLockout $lockout): void
     {
-        if (! RateLimiter::tooManyAttempts($this->throttleKey(), 5)) {
+        $message = $lockout->lockedMessage();
+
+        if ($message === null) {
             return;
         }
 
         event(new Lockout($this));
 
-        $seconds = RateLimiter::availableIn($this->throttleKey());
-
         throw ValidationException::withMessages([
-            'nik' => trans('auth.throttle', [
-                'seconds' => $seconds,
-                'minutes' => ceil($seconds / 60),
-            ]),
+            'nik' => $message,
         ]);
-    }
-
-    /**
-     * Get the rate limiting throttle key for the request.
-     */
-    public function throttleKey(): string
-    {
-        return Str::transliterate(Str::lower((string) $this->input('nik')).'|'.$this->ip());
     }
 }

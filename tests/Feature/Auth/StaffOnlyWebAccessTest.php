@@ -24,8 +24,9 @@ use Tests\TestCase;
  * Platform separation: the web application is for administrators and
  * supervisors only; interns use AURA Mobile. The legacy intern web portal is
  * gone, intern credentials never create a web session, and any non-staff web
- * session (including a remembered one) is signed out. Mobile API tokens are
- * not affected.
+ * session (including a remembered one) is signed out. A staff account that is
+ * deactivated is signed out the same way on its next request. Mobile API
+ * tokens are not affected.
  */
 class StaffOnlyWebAccessTest extends TestCase
 {
@@ -71,10 +72,10 @@ class StaffOnlyWebAccessTest extends TestCase
         ]);
     }
 
-    private function assertSignedOutToLogin(TestResponse $response): void
+    private function assertSignedOutToLogin(TestResponse $response, string $message = EnsureStaffWebAccess::MESSAGE): void
     {
         $response->assertRedirect(route('login'))
-            ->assertSessionHas('status', EnsureStaffWebAccess::MESSAGE);
+            ->assertSessionHas('status', $message);
         $this->assertGuest('web');
     }
 
@@ -100,6 +101,100 @@ class StaffOnlyWebAccessTest extends TestCase
         $this->assertGuest();
     }
 
+    public function test_open_session_of_deactivated_staff_is_signed_out_on_the_next_request(): void
+    {
+        $intern = $this->intern();
+        $leave = LeaveRequest::factory()->create(['user_id' => $intern->user_id, 'status' => 'pending']);
+        $admin = $this->admin();
+        $supervisor = $this->supervisor();
+        $otherAdmin = User::factory()->create(['role' => 'admin', 'nik' => '1002']);
+
+        // Both accounts are signed in and working.
+        $this->actingAs($supervisor)->get(route('admin.dashboard'))->assertOk();
+        $this->actingAs($otherAdmin)->get(route('admin.users.index'))->assertOk();
+
+        // An administrator deactivates the supervisor through User Management;
+        // the second administrator is deactivated as well.
+        $this->actingAs($admin)->put(route('admin.users.update', $supervisor), [
+            'name' => $supervisor->name, 'email' => $supervisor->email, 'nik' => $supervisor->nik,
+            'role' => 'supervisor', 'division_id' => $this->division->id, 'is_active' => false,
+        ])->assertSessionHasNoErrors();
+        $otherAdmin->update(['is_active' => false]);
+
+        // The administrator who made the change keeps working.
+        $this->actingAs($admin)->get(route('admin.users.index'))->assertOk();
+
+        $requests = [
+            ['get', '/dashboard'],
+            ['get', '/admin/dashboard'],
+            ['get', '/admin/interns'],
+            ['get', '/admin/attendances/export'],
+            ['get', "/admin/leave-requests/{$leave->id}"],
+            ['patch', "/admin/leave-requests/{$leave->id}/approve"],
+            ['get', '/admin/users'],
+            ['get', '/profile'],
+            ['patch', '/profile'],
+            ['post', '/logout'],
+        ];
+
+        // Each deactivated account is loaded fresh, as the session guard does.
+        foreach ([$supervisor->fresh(), $otherAdmin->fresh()] as $deactivated) {
+            $this->assertFalse($deactivated->is_active);
+
+            foreach ($requests as [$method, $uri]) {
+                $this->assertSignedOutToLogin(
+                    $this->actingAs($deactivated)->{$method}($uri, ['name' => 'Diubah', 'nik' => $deactivated->nik]),
+                    EnsureStaffWebAccess::DEACTIVATED_MESSAGE,
+                );
+            }
+
+            // Inertia visits and JSON (autocomplete) requests are redirected too.
+            $version = app(HandleInertiaRequests::class)->version(Request::create('/'));
+            $this->assertSignedOutToLogin($this->actingAs($deactivated)
+                ->withHeaders(['X-Inertia' => 'true', 'X-Inertia-Version' => (string) $version])
+                ->get('/admin/dashboard'), EnsureStaffWebAccess::DEACTIVATED_MESSAGE);
+            $this->assertSignedOutToLogin(
+                $this->actingAs($deactivated)->getJson('/lookup/universities'),
+                EnsureStaffWebAccess::DEACTIVATED_MESSAGE,
+            );
+
+            // Nothing was changed through the deactivated session.
+            $this->assertNotSame('Diubah', $deactivated->fresh()->name);
+        }
+
+        $this->assertSame('pending', $leave->fresh()->status);
+    }
+
+    public function test_remembered_session_of_deactivated_staff_is_terminated(): void
+    {
+        $supervisor = $this->supervisor();
+        $supervisor->forceFill(['remember_token' => 'remembered-staff-token'])->save();
+
+        /** @var SessionGuard $guard */
+        $guard = Auth::guard('web');
+        $recaller = $guard->getRecallerName();
+        $cookie = $supervisor->id.'|remembered-staff-token|'.$supervisor->getAuthPassword();
+
+        // While the account is active, "remember me" restores the session.
+        $this->withCookie($recaller, $cookie)->get('/admin/dashboard')->assertOk();
+        $this->assertAuthenticatedAs($supervisor, 'web');
+        $this->app['auth']->forgetGuards();
+
+        $supervisor->update(['is_active' => false]);
+
+        $response = $this->withCookie($recaller, $cookie)->get('/admin/dashboard');
+
+        $this->assertSignedOutToLogin($response, EnsureStaffWebAccess::DEACTIVATED_MESSAGE);
+        $this->assertNotSame('remembered-staff-token', $supervisor->fresh()->remember_token);
+
+        // The old remember cookie no longer restores a session, even once the
+        // account is reactivated: signing in again is required.
+        $supervisor->update(['is_active' => true]);
+        $this->app['auth']->forgetGuards();
+        $this->withCookie($recaller, $cookie)->get('/dashboard')->assertRedirect(route('login'));
+        $this->assertGuest('web');
+    }
+
     public function test_crafted_intern_web_login_is_rejected(): void
     {
         $intern = $this->intern();
@@ -115,7 +210,7 @@ class StaffOnlyWebAccessTest extends TestCase
         $intern->user->update(['nik' => '5005']);
         $rememberToken = $intern->user->fresh()->remember_token;
         $response = $this->post('/login', ['nik' => '5005', 'password' => 'password', 'remember' => true]);
-        $response->assertSessionHasErrors(['nik' => trans('auth.failed')]);
+        $response->assertSessionHasErrors(['nik' => 'NIK atau password yang Anda masukkan salah.']);
         $this->assertGuest();
         $this->assertSame($rememberToken, $intern->user->fresh()->remember_token);
     }
