@@ -11,6 +11,7 @@ use App\Models\InternProgram;
 use App\Models\StudyProgram;
 use App\Models\University;
 use App\Models\User;
+use App\Support\LoginLockout;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -208,6 +209,12 @@ class InternController extends Controller
             }
 
             $intern->update($this->internAttributes($data));
+
+            // A new password also lifts the intern's login lockout (for the
+            // institution + NIM now registered); other edits do not.
+            if ($resetsPassword) {
+                LoginLockout::forIntern((int) $intern->university_id, (string) $intern->nim)->clear();
+            }
         });
 
         return redirect()

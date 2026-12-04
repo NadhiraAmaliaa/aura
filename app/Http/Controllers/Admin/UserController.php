@@ -7,6 +7,7 @@ use App\Http\Requests\StoreUserRequest;
 use App\Http\Requests\UpdateUserRequest;
 use App\Models\Division;
 use App\Models\User;
+use App\Support\LoginLockout;
 use Illuminate\Http\RedirectResponse;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -102,6 +103,11 @@ class UserController extends Controller
         }
 
         $user->update($attributes);
+
+        // A new password lifts the account's login lockout; other edits do not.
+        if (! empty($data['password'])) {
+            LoginLockout::forStaff((string) $user->nik)->clear();
+        }
 
         return redirect()
             ->route('admin.users.index')

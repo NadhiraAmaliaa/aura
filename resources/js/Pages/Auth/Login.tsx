@@ -127,33 +127,35 @@ export default function Login({ status }: { status?: string }) {
 
                             <form onSubmit={submit} noValidate>
                                 <div className="aura-login__field">
-                                    <svg
-                                        className="aura-login__field-icon"
-                                        viewBox="0 0 24 24"
-                                        fill="none"
-                                        stroke="currentColor"
-                                        strokeWidth="1.6"
-                                        strokeLinecap="round"
-                                        strokeLinejoin="round"
-                                        aria-hidden="true"
-                                    >
-                                        <circle cx="12" cy="8" r="4" />
-                                        <path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7" />
-                                    </svg>
-                                    <input
-                                        id="nik"
-                                        type="text"
-                                        name="nik"
-                                        value={data.nik}
-                                        className="aura-login__input"
-                                        placeholder="Nomor Identitas"
-                                        aria-label="Nomor Identitas"
-                                        autoComplete="username"
-                                        autoFocus
-                                        onChange={(e) =>
-                                            setData("nik", e.target.value)
-                                        }
-                                    />
+                                    <div className="aura-login__control">
+                                        <svg
+                                            className="aura-login__field-icon"
+                                            viewBox="0 0 24 24"
+                                            fill="none"
+                                            stroke="currentColor"
+                                            strokeWidth="1.6"
+                                            strokeLinecap="round"
+                                            strokeLinejoin="round"
+                                            aria-hidden="true"
+                                        >
+                                            <circle cx="12" cy="8" r="4" />
+                                            <path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7" />
+                                        </svg>
+                                        <input
+                                            id="nik"
+                                            type="text"
+                                            name="nik"
+                                            value={data.nik}
+                                            className="aura-login__input"
+                                            placeholder="Nomor Identitas"
+                                            aria-label="Nomor Identitas"
+                                            autoComplete="username"
+                                            autoFocus
+                                            onChange={(e) =>
+                                                setData("nik", e.target.value)
+                                            }
+                                        />
+                                    </div>
                                     {errors.nik && (
                                         <p className="aura-login__error">
                                             {errors.nik}
@@ -162,57 +164,10 @@ export default function Login({ status }: { status?: string }) {
                                 </div>
 
                                 <div className="aura-login__field">
-                                    <svg
-                                        className="aura-login__field-icon"
-                                        viewBox="0 0 24 24"
-                                        fill="none"
-                                        stroke="currentColor"
-                                        strokeWidth="1.6"
-                                        strokeLinecap="round"
-                                        strokeLinejoin="round"
-                                        aria-hidden="true"
-                                    >
-                                        <rect
-                                            x="4"
-                                            y="10.5"
-                                            width="16"
-                                            height="10.5"
-                                            rx="2.5"
-                                        />
-                                        <path d="M8 10.5V8a4 4 0 0 1 8 0v2.5" />
-                                        <circle cx="12" cy="15.5" r="1" />
-                                    </svg>
-                                    <input
-                                        id="password"
-                                        type={
-                                            showPassword ? "text" : "password"
-                                        }
-                                        name="password"
-                                        value={data.password}
-                                        className="aura-login__input"
-                                        placeholder="Password"
-                                        aria-label="Password"
-                                        autoComplete="current-password"
-                                        onChange={(e) =>
-                                            setData("password", e.target.value)
-                                        }
-                                    />
-                                    <button
-                                        type="button"
-                                        className="aura-login__eye"
-                                        aria-label={
-                                            showPassword
-                                                ? "Sembunyikan password"
-                                                : "Tampilkan password"
-                                        }
-                                        onClick={() =>
-                                            setShowPassword((v) => !v)
-                                        }
-                                    >
+                                    <div className="aura-login__control">
                                         <svg
+                                            className="aura-login__field-icon"
                                             viewBox="0 0 24 24"
-                                            width="100%"
-                                            height="100%"
                                             fill="none"
                                             stroke="currentColor"
                                             strokeWidth="1.6"
@@ -220,13 +175,67 @@ export default function Login({ status }: { status?: string }) {
                                             strokeLinejoin="round"
                                             aria-hidden="true"
                                         >
-                                            <path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z" />
-                                            <circle cx="12" cy="12" r="3" />
-                                            {showPassword && (
-                                                <path d="M4 4l16 16" />
-                                            )}
+                                            <rect
+                                                x="4"
+                                                y="10.5"
+                                                width="16"
+                                                height="10.5"
+                                                rx="2.5"
+                                            />
+                                            <path d="M8 10.5V8a4 4 0 0 1 8 0v2.5" />
+                                            <circle cx="12" cy="15.5" r="1" />
                                         </svg>
-                                    </button>
+                                        <input
+                                            id="password"
+                                            type={
+                                                showPassword
+                                                    ? "text"
+                                                    : "password"
+                                            }
+                                            name="password"
+                                            value={data.password}
+                                            className="aura-login__input"
+                                            placeholder="Password"
+                                            aria-label="Password"
+                                            autoComplete="current-password"
+                                            onChange={(e) =>
+                                                setData(
+                                                    "password",
+                                                    e.target.value,
+                                                )
+                                            }
+                                        />
+                                        <button
+                                            type="button"
+                                            className="aura-login__eye"
+                                            aria-label={
+                                                showPassword
+                                                    ? "Sembunyikan password"
+                                                    : "Tampilkan password"
+                                            }
+                                            onClick={() =>
+                                                setShowPassword((v) => !v)
+                                            }
+                                        >
+                                            <svg
+                                                viewBox="0 0 24 24"
+                                                width="100%"
+                                                height="100%"
+                                                fill="none"
+                                                stroke="currentColor"
+                                                strokeWidth="1.6"
+                                                strokeLinecap="round"
+                                                strokeLinejoin="round"
+                                                aria-hidden="true"
+                                            >
+                                                <path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z" />
+                                                <circle cx="12" cy="12" r="3" />
+                                                {showPassword && (
+                                                    <path d="M4 4l16 16" />
+                                                )}
+                                            </svg>
+                                        </button>
+                                    </div>
                                     {errors.password && (
                                         <p className="aura-login__error">
                                             {errors.password}

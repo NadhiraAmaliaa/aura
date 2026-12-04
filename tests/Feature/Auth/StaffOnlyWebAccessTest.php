@@ -210,7 +210,7 @@ class StaffOnlyWebAccessTest extends TestCase
         $intern->user->update(['nik' => '5005']);
         $rememberToken = $intern->user->fresh()->remember_token;
         $response = $this->post('/login', ['nik' => '5005', 'password' => 'password', 'remember' => true]);
-        $response->assertSessionHasErrors(['nik' => trans('auth.failed')]);
+        $response->assertSessionHasErrors(['nik' => 'NIK atau password yang Anda masukkan salah.']);
         $this->assertGuest();
         $this->assertSame($rememberToken, $intern->user->fresh()->remember_token);
     }

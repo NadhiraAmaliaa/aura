@@ -23,7 +23,9 @@ in User Management (Mentors) or in the intern form (interns).
    administrator and the email must still belong to no other account.
 5. After the reset the administrator is signed out everywhere: "Ingat saya" no
    longer works and, with the database session driver, every open web session
-   ends. They then sign in with their NIK and the new password.
+   ends, and any login lockout of the NIK is lifted (see
+   [login-lockout.md](login-lockout.md)). They then sign in with their NIK and
+   the new password.
 
 Requests are limited per visitor (6 per minute for each of the two forms) and to
 one email per account per minute. If sending fails (for example SMTP is

@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
 use App\Models\User;
+use App\Support\LoginLockout;
 use Illuminate\Auth\Events\PasswordReset;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -21,8 +22,8 @@ use Inertia\Response;
  * no other account can complete a reset.
  * The password policy is the one of the staff forms. A successful reset signs
  * the administrator out everywhere: "remember me" stops working and, with the
- * database session driver, every open web session ends. The administrator then
- * signs in with their NIK as usual.
+ * database session driver, every open web session ends. Any login lockout of
+ * the NIK is lifted, and the administrator signs in with their NIK as usual.
  */
 class NewPasswordController extends Controller
 {
@@ -70,6 +71,7 @@ class NewPasswordController extends Controller
                     ])->save();
 
                     $this->endWebSessions($user);
+                    LoginLockout::forStaff((string) $user->nik)->clear();
 
                     event(new PasswordReset($user));
                 },

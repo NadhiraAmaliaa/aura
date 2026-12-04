@@ -4,12 +4,11 @@ namespace App\Http\Requests\Api\V1\Auth;
 
 use App\Models\Intern;
 use App\Models\User;
+use App\Support\LoginLockout;
 use Illuminate\Auth\Events\Lockout;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Facades\Hash;
-use Illuminate\Support\Facades\RateLimiter;
-use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
 /**
@@ -67,11 +66,17 @@ class LoginRequest extends FormRequest
      * authorization to use the portal (active internship period) is enforced
      * separately by the controller so it can return a distinct 403 response.
      *
+     * Failures are counted per institution + NIM with progressive cooldowns
+     * (LoginLockout); while a cooldown runs every attempt is refused without
+     * being counted. The 422 response format is unchanged.
+     *
      * @throws ValidationException
      */
     public function authenticate(): User
     {
-        $this->ensureIsNotRateLimited();
+        $lockout = LoginLockout::forIntern($this->integer('university_id'), (string) $this->input('nim'));
+
+        $this->ensureIsNotRateLimited($lockout);
 
         $intern = Intern::query()
             ->with('user')
@@ -85,62 +90,47 @@ class LoginRequest extends FormRequest
             // Run a dummy hash check to reduce user-enumeration timing leaks.
             Hash::check((string) $this->input('password'), '$2y$12$'.str_repeat('0', 53));
 
-            $this->failAuthentication();
+            $this->failAuthentication($lockout);
         }
 
         if (! Hash::check((string) $this->input('password'), $user->password)) {
-            $this->failAuthentication();
+            $this->failAuthentication($lockout);
         }
 
-        RateLimiter::clear($this->throttleKey());
+        $lockout->clear();
 
         return $user;
     }
 
     /**
-     * Record a failed attempt and throw the standard invalid-credentials error.
+     * Count the failed attempt and throw the invalid-credentials error.
      *
      * @throws ValidationException
      */
-    protected function failAuthentication(): never
+    protected function failAuthentication(LoginLockout $lockout): never
     {
-        RateLimiter::hit($this->throttleKey());
-
         throw ValidationException::withMessages([
-            'nim' => trans('auth.failed'),
+            'nim' => $lockout->recordFailure(),
         ]);
     }
 
     /**
-     * Ensure the login request is not rate limited.
+     * Refuse the attempt while the identity's cooldown runs (not counted).
      *
      * @throws ValidationException
      */
-    public function ensureIsNotRateLimited(): void
+    public function ensureIsNotRateLimited(LoginLockout $lockout): void
     {
-        if (! RateLimiter::tooManyAttempts($this->throttleKey(), 5)) {
+        $message = $lockout->lockedMessage();
+
+        if ($message === null) {
             return;
         }
 
         event(new Lockout($this));
 
-        $seconds = RateLimiter::availableIn($this->throttleKey());
-
         throw ValidationException::withMessages([
-            'nim' => trans('auth.throttle', [
-                'seconds' => $seconds,
-                'minutes' => ceil($seconds / 60),
-            ]),
+            'nim' => $message,
         ]);
-    }
-
-    /**
-     * Get the rate limiting throttle key for the request.
-     */
-    public function throttleKey(): string
-    {
-        $identifier = $this->integer('university_id').':'.$this->input('nim');
-
-        return Str::transliterate(Str::lower($identifier).'|'.$this->ip());
     }
 }
