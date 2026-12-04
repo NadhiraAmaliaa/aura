@@ -32,6 +32,18 @@ class LoginLockoutTest extends TestCase
 
     private const GUIDE_MOBILE = ' Jika lupa password, silakan hubungi Admin.';
 
+    /**
+     * Freeze the clock so the time left in a cooldown message only changes
+     * when a test travels ("1 menit" never turns into "59 detik" because a
+     * second passed between two requests).
+     */
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        $this->freezeTime();
+    }
+
     private static function wait(string $duration): string
     {
         return "Terlalu banyak percobaan login yang gagal. Silakan coba lagi dalam {$duration}.";
