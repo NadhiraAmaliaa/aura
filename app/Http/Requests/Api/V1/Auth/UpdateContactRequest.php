@@ -47,6 +47,21 @@ class UpdateContactRequest extends FormRequest
     }
 
     /**
+     * Get custom messages for validator errors.
+     *
+     * Same 422 response as before ({"message", "errors": {"email": [...]}});
+     * only the duplicate-email text is Indonesian, matching the staff forms.
+     *
+     * @return array<string, string>
+     */
+    public function messages(): array
+    {
+        return [
+            'email.unique' => 'Email tersebut sudah digunakan oleh akun lain.',
+        ];
+    }
+
+    /**
      * Custom attribute names for clearer validation messages.
      *
      * @return array<string, string>

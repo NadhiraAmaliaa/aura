@@ -30,11 +30,13 @@ class UpdateUserRequest extends FormRequest
 
         return [
             'name' => ['required', 'string', 'max:255'],
+            // Required for every staff account and unique across all accounts,
+            // as when creating one (see StoreUserRequest::rules()).
             'email' => [
-                'nullable',
-                Rule::requiredIf(fn (): bool => $this->input('role') === 'supervisor'),
+                'required',
                 'email',
                 'max:255',
+                Rule::unique('users', 'email')->ignore($user->id),
             ],
             'nik' => ['required', 'string', 'max:50', Rule::unique('users', 'nik')->ignore($user->id)],
             'password' => ['nullable', 'confirmed', Password::min(3)],
@@ -70,8 +72,9 @@ class UpdateUserRequest extends FormRequest
         return [
             'nik.unique' => 'NIK tersebut sudah terdaftar.',
             'division_id.required' => 'Divisi wajib dipilih untuk akun supervisor.',
-            'email.required' => 'Email wajib diisi untuk akun supervisor.',
+            'email.required' => 'Email wajib diisi.',
             'email.email' => 'Format email tidak valid.',
+            'email.unique' => 'Email tersebut sudah digunakan oleh akun lain.',
         ];
     }
 
