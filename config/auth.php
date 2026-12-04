@@ -94,8 +94,12 @@ return [
 
     'passwords' => [
         'users' => [
+            // Reset tokens ("Lupa password?" for administrators) are kept in
+            // the default cache store, so no password_reset_tokens table is
+            // needed. The store must persist across requests (database or
+            // file, never array).
+            'driver' => 'cache',
             'provider' => 'users',
-            'table' => env('AUTH_PASSWORD_RESET_TOKEN_TABLE', 'password_reset_tokens'),
             'expire' => 60,
             'throttle' => 60,
         ],

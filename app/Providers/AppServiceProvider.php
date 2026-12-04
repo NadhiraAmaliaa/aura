@@ -4,7 +4,9 @@ namespace App\Providers;
 
 use App\Database\Query\Grammars\SqlServer2008Grammar;
 use App\Models\User;
+use Illuminate\Auth\Notifications\ResetPassword;
 use Illuminate\Database\SqlServerConnection;
+use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Support\ServiceProvider;
 use Laravel\Sanctum\PersonalAccessToken;
 use Laravel\Sanctum\Sanctum;
@@ -49,5 +51,19 @@ class AppServiceProvider extends ServiceProvider
                 && $token->tokenable instanceof User
                 && ($token->tokenable->intern?->allowsMobileSession() ?? false)
         );
+
+        // "Lupa password?" email for administrators, in Indonesian and in the
+        // style of the other AURA emails. The link is built during the request,
+        // like Laravel's default, so it keeps the app's subfolder.
+        ResetPassword::toMailUsing(static fn (User $user, string $token): MailMessage => (new MailMessage)
+            ->subject('Atur Ulang Password AURA')
+            ->view('mail.password-reset', [
+                'name' => $user->name,
+                'url' => url(route('password.reset', [
+                    'token' => $token,
+                    'email' => $user->getEmailForPasswordReset(),
+                ], false)),
+                'expireMinutes' => config('auth.passwords.users.expire'),
+            ]));
     }
 }

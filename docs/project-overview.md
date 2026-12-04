@@ -13,6 +13,7 @@
 - Platform separation: the web application is for administrators and supervisors only (NIK login); interns use AURA Mobile through the API. Any non-staff web session, and the session of a deactivated staff account, is signed out by `EnsureStaffWebAccess`.
 - Intern statuses (Akan Datang / Aktif / Selesai) come exclusively from the registered internship dates; there is no manual deactivation. See [intern-status-lifecycle.md](intern-status-lifecycle.md), including the pre-deployment check for legacy `inactive` values.
 - Deployment security: the project root is never served over HTTP; only `public/` is (root `.htaccess` denies everything, `public/.htaccess` re-opens `public/`), and backup copies must not live inside Apache's document root. See [deployment-security.md](deployment-security.md).
+- Lupa password: only active administrators can reset their web password by email (Mentors and interns ask an administrator), every staff account needs an email in User Management, and an email can belong to only one AURA account (optional for interns). See [admin-password-reset.md](admin-password-reset.md) for the flow and the SMTP, cache and session requirements.
 - `LeaveRequest` represents internship leave applications tied to interns and approved/handled by users.
 - `NonWorkingDay` stores registered holidays affecting attendance calculations. Two types are supported: Hari Libur Nasional (`national_holiday`) and Cuti Bersama (`collective_leave`).
 - `User` represents system users (admins, approvers) and may also represent interns if implemented that way.

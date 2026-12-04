@@ -262,7 +262,10 @@ export default function Login({ status }: { status?: string }) {
                                         </span>
                                         Ingat saya
                                     </label>
-                                    <a href="#" className="aura-login__link">
+                                    <a
+                                        href={route("password.request")}
+                                        className="aura-login__link"
+                                    >
                                         Lupa password?
                                     </a>
                                 </div>

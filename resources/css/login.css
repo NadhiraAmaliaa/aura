@@ -516,3 +516,70 @@
         font-size: calc(16 * var(--px));
     }
 }
+
+/*
+ * Other guest pages in the Login style ("Lupa password?" and resetting it,
+ * Layouts/AuraAuthLayout.tsx). Appended only; the Login rules above are
+ * unchanged.
+ */
+.aura-login__title {
+    margin: 0 0 8px;
+    text-align: center;
+    font-size: 22px;
+    font-weight: 700;
+    color: var(--navy);
+}
+
+.aura-login__intro {
+    margin: 0 0 20px;
+    text-align: center;
+    font-size: 14px;
+    line-height: 1.5;
+    color: #5b6472;
+}
+
+.aura-login__note {
+    margin: 18px 0 0;
+    text-align: center;
+    font-size: 13px;
+    line-height: 1.5;
+    color: #5b6472;
+}
+
+.aura-login__back {
+    margin: 18px 0 0;
+    text-align: center;
+    font-size: 15px;
+}
+
+@media (min-width: 1024px) and (min-aspect-ratio: 5/4) {
+    .aura-login__logo--compact {
+        width: calc(260 * var(--px));
+        margin: 0 auto;
+    }
+
+    .aura-login__title {
+        margin-bottom: calc(6 * var(--px));
+        font-size: calc(24 * var(--px));
+    }
+
+    .aura-login__intro {
+        margin-bottom: calc(22 * var(--px));
+        font-size: calc(15 * var(--px));
+    }
+
+    .aura-login__note {
+        margin-top: calc(18 * var(--px));
+        font-size: calc(14 * var(--px));
+    }
+
+    .aura-login__back {
+        margin-top: calc(18 * var(--px));
+        font-size: calc(16 * var(--px));
+    }
+}
+
+/* Keeps a field's icons centred on the input when an error shows below it. */
+.aura-login__control {
+    position: relative;
+}

@@ -92,6 +92,36 @@ class User extends Authenticatable
     }
 
     /**
+     * The credentials that identify an account for "Lupa password?".
+     *
+     * Password recovery by email is only for active administrators; Mentors
+     * and interns ask an administrator instead. Both the reset link request and
+     * the reset itself use these credentials, so the restriction holds
+     * throughout.
+     *
+     * @return array{email: string, role: string, is_active: bool}
+     */
+    public static function passwordResetCredentials(string $email): array
+    {
+        return ['email' => $email, 'role' => 'admin', 'is_active' => true];
+    }
+
+    /**
+     * Whether "Lupa password?" may be used for [$email]: the email must belong
+     * to exactly one account of any role or status, and that account must be
+     * an active administrator, so the recovery mailbox is the administrator's
+     * alone. Checked when the link is requested and when it is used.
+     */
+    public static function canRecoverPasswordByEmail(string $email): bool
+    {
+        $accounts = static::query()->where('email', $email)->limit(2)->get(['role', 'is_active']);
+
+        return $accounts->count() === 1
+            && $accounts->first()->role === 'admin'
+            && $accounts->first()->is_active;
+    }
+
+    /**
      * Get the web dashboard route name.
      *
      * The web app is for internal staff only (interns use AURA Mobile and are
