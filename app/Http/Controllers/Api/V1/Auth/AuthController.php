@@ -35,9 +35,9 @@ class AuthController extends Controller
         $intern = $this->loadInternProfile($user)->intern;
 
         // Authorization gate: only interns whose internship has not finished
-        // may obtain a token. Upcoming interns are
+        // and who are not archived may obtain a token. Upcoming interns are
         // allowed in so they can see their (not-yet-started) portal.
-        if ($intern === null || ! $intern->canAccessPortal()) {
+        if ($intern === null || $intern->trashed() || ! $intern->canAccessPortal()) {
             return response()->json([
                 'message' => $this->portalBlockedReason($intern),
             ], Response::HTTP_FORBIDDEN);
@@ -174,13 +174,13 @@ class AuthController extends Controller
 
     /**
      * Build the Indonesian reason a portal login is refused.
+     *
+     * Completed and archived interns get the same answer.
      */
     protected function portalBlockedReason(?Intern $intern): string
     {
-        if ($intern !== null && $intern->hasEnded()) {
-            $when = $intern->end_date ? ' (berakhir '.$intern->end_date->format('d-m-Y').')' : '';
-
-            return 'Masa magang Anda telah berakhir'.$when.'.';
+        if ($intern !== null && ($intern->trashed() || $intern->hasEnded())) {
+            return 'Masa magang Anda telah berakhir.';
         }
 
         return 'Akun Anda tidak memiliki akses ke portal magang. Silakan hubungi administrator.';

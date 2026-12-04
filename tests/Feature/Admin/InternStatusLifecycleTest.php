@@ -249,7 +249,7 @@ class InternStatusLifecycleTest extends TestCase
 
         $login($this->intern('Selesai', '2026-01-01', '2026-07-05'))
             ->assertForbidden()
-            ->assertJsonPath('message', 'Masa magang Anda telah berakhir (berakhir 05-07-2026).');
+            ->assertJsonPath('message', 'Masa magang Anda telah berakhir.');
     }
 
     public function test_attendance_and_leave_eligibility_follow_the_registered_dates(): void

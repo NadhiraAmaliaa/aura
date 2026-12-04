@@ -148,7 +148,7 @@ class MobileSessionGraceTest extends TestCase
             'password' => 'password',
         ])
             ->assertForbidden()
-            ->assertJsonPath('message', 'Masa magang Anda telah berakhir (berakhir 06-07-2026).');
+            ->assertJsonPath('message', 'Masa magang Anda telah berakhir.');
 
         $this->assertSame(0, $intern->user->tokens()->count());
     }

@@ -7,6 +7,7 @@ use App\Models\User;
 use App\Support\LoginLockout;
 use Illuminate\Auth\Events\Lockout;
 use Illuminate\Contracts\Validation\ValidationRule;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Validation\ValidationException;
@@ -66,6 +67,11 @@ class LoginRequest extends FormRequest
      * authorization to use the portal (active internship period) is enforced
      * separately by the controller so it can return a distinct 403 response.
      *
+     * An archived intern is found too, so that the right password gets the
+     * same "ended" refusal as a completed intern instead of being counted as
+     * a failure. The intern found is attached to the returned user, and the
+     * controller refuses an archived intern before any token is issued.
+     *
      * Failures are counted per institution + NIM with progressive cooldowns
      * (LoginLockout); while a cooldown runs every attempt is refused without
      * being counted. The 422 response format is unchanged.
@@ -78,11 +84,8 @@ class LoginRequest extends FormRequest
 
         $this->ensureIsNotRateLimited($lockout);
 
-        $intern = Intern::query()
-            ->with('user')
-            ->where('university_id', $this->integer('university_id'))
-            ->where('nim', (string) $this->input('nim'))
-            ->first();
+        $intern = $this->findIntern(Intern::query())
+            ?? $this->findIntern(Intern::onlyTrashed()->latest('deleted_at'));
 
         $user = $intern?->user;
 
@@ -99,7 +102,21 @@ class LoginRequest extends FormRequest
 
         $lockout->clear();
 
-        return $user;
+        return $user->setRelation('intern', $intern);
+    }
+
+    /**
+     * Find the intern with the request's institution + NIM in the given query.
+     *
+     * @param  Builder<Intern>  $query
+     */
+    protected function findIntern(Builder $query): ?Intern
+    {
+        return $query
+            ->with('user')
+            ->where('university_id', $this->integer('university_id'))
+            ->where('nim', (string) $this->input('nim'))
+            ->first();
     }
 
     /**

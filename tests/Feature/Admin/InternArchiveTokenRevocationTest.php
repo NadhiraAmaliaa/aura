@@ -87,6 +87,36 @@ class InternArchiveTokenRevocationTest extends TestCase
         $this->asPhone($phone)->getJson('/api/v1/auth/me')->assertUnauthorized();
     }
 
+    public function test_an_archived_intern_signing_in_gets_the_ended_answer_and_never_a_token(): void
+    {
+        $intern = $this->completedIntern();
+        $admin = $this->admin();
+        $login = fn (Intern $intern) => $this->postJson('/api/v1/auth/login', [
+            'university_id' => $intern->university_id, 'nim' => $intern->nim, 'password' => 'password',
+        ]);
+
+        $this->actingAs($admin)->delete(route('admin.interns.destroy', $intern->id))->assertRedirect();
+        $login($intern)->assertForbidden()->assertExactJson(['message' => 'Masa magang Anda telah berakhir.']);
+
+        // Only finished interns can be archived, but even an archived record
+        // whose dates would allow access is refused without a token.
+        $current = Intern::factory()->create([
+            'start_date' => Carbon::today()->subDays(10),
+            'end_date' => Carbon::today()->addDays(10),
+        ]);
+        $current->delete();
+        $login($current)->assertForbidden()->assertExactJson(['message' => 'Masa magang Anda telah berakhir.']);
+
+        $this->assertSame(0, $intern->user->tokens()->count());
+        $this->assertSame(0, $current->user->tokens()->count());
+
+        // Restoring brings back the usual date rules.
+        $this->actingAs($admin)->patch(route('admin.interns.restore', $intern->id))->assertRedirect();
+        $this->actingAs($admin)->patch(route('admin.interns.restore', $current->id))->assertRedirect();
+        $login($intern)->assertForbidden()->assertExactJson(['message' => 'Masa magang Anda telah berakhir.']);
+        $login($current)->assertOk()->assertJsonStructure(['token', 'user']);
+    }
+
     public function test_a_refused_archive_keeps_the_sessions(): void
     {
         $intern = Intern::factory()->create([

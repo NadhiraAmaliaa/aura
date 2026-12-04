@@ -296,18 +296,29 @@ class LoginLockoutTest extends TestCase
         $this->mobile($intern, 'password')->assertOk()->assertJsonStructure(['token', 'user']);
     }
 
-    public function test_a_completed_interns_right_password_is_not_counted(): void
+    public function test_completed_and_archived_interns_right_password_is_not_counted(): void
     {
         $this->withoutMiddleware(ThrottleRequests::class);
-        $intern = Intern::factory()->create(['start_date' => now()->subMonth(), 'end_date' => now()->subDay()]);
+        $completed = Intern::factory()->create(['start_date' => now()->subMonth(), 'end_date' => now()->subDay()]);
+        $archived = Intern::factory()->create(['start_date' => now()->subMonth(), 'end_date' => now()->subDay()]);
+        $archived->delete();
 
-        for ($i = 0; $i < 4; $i++) {
-            $this->mobile($intern, 'password')
-                ->assertForbidden()
-                ->assertJsonPath('message', 'Masa magang Anda telah berakhir (berakhir '.now()->subDay()->format('d-m-Y').').');
+        foreach ([$completed, $archived] as $intern) {
+            for ($i = 0; $i < 4; $i++) {
+                $this->mobile($intern, 'password')
+                    ->assertForbidden()
+                    ->assertExactJson(['message' => 'Masa magang Anda telah berakhir.']);
+            }
+
+            // Wrong passwords are still counted, and a cooldown is enforced
+            // before the password is checked.
+            $this->mobileRefused($intern, 'salah', self::WRONG_MOBILE);
+            $this->mobileRefused($intern, 'salah', self::WRONG_MOBILE);
+            $this->mobileRefused($intern, 'salah', self::wait('30 detik'));
+            $this->mobileRefused($intern, 'password', self::wait('30 detik'));
+
+            $this->assertSame(0, $intern->user->tokens()->count());
         }
-
-        $this->mobileRefused($intern, 'salah', self::WRONG_MOBILE);
     }
 
     public function test_an_administrators_password_reset_lifts_an_interns_lockout(): void

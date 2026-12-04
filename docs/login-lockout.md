@@ -20,11 +20,13 @@ network or device is used (`App\Support\LoginLockout`).
   "Lupa password?" reset. Editing an account without a new password does not
   clear it.
 - Only wrong credentials count. An unknown or ineligible identity (unknown
-  NIK, inactive or non-staff account on the web; unknown or archived intern in
+  NIK, inactive or non-staff account on the web; unknown institution + NIM in
   AURA Mobile) is refused and counted exactly like a wrong password, so the
-  answers never reveal which accounts exist. Invalid input is not counted, and
-  a completed intern's right password still gets the existing "Masa magang
-  Anda telah berakhir" answer without being counted.
+  answers never reveal which accounts exist. Invalid input is not counted.
+- In AURA Mobile, the right password of a completed or archived intern gets
+  "Masa magang Anda telah berakhir." (`403`, no token) without being counted;
+  a wrong password is counted like any other. A running cooldown is still
+  enforced before the password is checked.
 
 ## Messages
 
