@@ -80,7 +80,7 @@
             <td>{{ $leaveRequest->user?->name ?? '-' }}</td>
         </tr>
         <tr>
-            <td class="label">NIM</td><td class="colon">:</td>
+            <td class="label">{{ $intern?->universityRef?->identifierLabel() ?? 'NIM/NISN' }}</td><td class="colon">:</td>
             <td>{{ $intern?->nim ?? '-' }}</td>
         </tr>
         <tr>

@@ -5,12 +5,14 @@ namespace Tests\Feature\Admin;
 use App\Models\Attendance;
 use App\Models\Division;
 use App\Models\Intern;
+use App\Models\University;
 use App\Models\User;
 use App\Services\AttendanceReportService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Route;
 use Inertia\Testing\AssertableInertia as Assert;
+use PhpOffice\PhpSpreadsheet\Cell\DataType;
 use PhpOffice\PhpSpreadsheet\IOFactory;
 use PhpOffice\PhpSpreadsheet\Style\Fill;
 use PhpOffice\PhpSpreadsheet\Worksheet\Worksheet;
@@ -28,7 +30,7 @@ class AttendanceReportingTest extends TestCase
     use RefreshDatabase;
 
     private const EXPORT_HEADINGS = [
-        'No', 'NIM', 'Nama', 'Tanggal', 'Program Magang', 'Divisi', 'Hari', 'Hari Kerja',
+        'No', 'NIM/NISN', 'Nama', 'Tanggal', 'Program Magang', 'Divisi', 'Hari', 'Hari Kerja',
         'Jenis Absen', 'Check In Skedul', 'Check In', 'Check In Lat', 'Check In Long',
         'Check Out Skedul', 'Check Out', 'Check Out Lat', 'Check Out Long',
         'Jam Bekerja', 'Jarak', 'Status Kedatangan', 'Status Kepulangan', 'Keterlambatan',
@@ -226,6 +228,32 @@ class AttendanceReportingTest extends TestCase
         $this->assertSame('', $sheet->getAutoFilter()->getRange());
         $this->assertFalse($sheet->getColumnDimension('A')->getAutoSize());
         $this->assertEquals(4, $sheet->getColumnDimension('A')->getWidth());
+    }
+
+    public function test_export_keeps_a_school_students_nisn_as_text_under_the_nim_nisn_header(): void
+    {
+        $student = $this->internNamed('Citra', $this->divisionA, '0012345678');
+        $student->update(['university_id' => University::factory()->school()->create()->id]);
+        $this->checkedIn($student);
+        $this->internNamed('Dodi', $this->divisionA, '1003');
+
+        // Mon 6 - Tue 7 Jul, so the attendance is not on the range's end date
+        // (SQLite-only whereBetween gap, see the 22-column test above).
+        $range = ['start_date' => '2026-07-06', 'end_date' => '2026-07-07'];
+        $sheet = $this->exportSheet($this->admin(), $range);
+
+        $this->assertSame('NIM/NISN', $sheet->getCell('B1')->getValue());
+        $this->assertSame('V', $sheet->getHighestColumn());
+        $this->assertSame('Citra', $sheet->getCell('C2')->getValue());
+        $this->assertSame('0012345678', $sheet->getCell('B2')->getValue());
+        $this->assertSame(DataType::TYPE_STRING, $sheet->getCell('B2')->getDataType());
+        $this->assertSame('WFO', $sheet->getCell('I2')->getValue());
+
+        // The table search finds a participant by NISN, leading zeros included.
+        $sheet = $this->exportSheet($this->admin(), [...$range, 'search' => '0012345678']);
+        $this->assertSame(3, $sheet->getHighestRow());
+        $this->assertSame(['Citra', 'Citra'], [$sheet->getCell('C2')->getValue(), $sheet->getCell('C3')->getValue()]);
+        $this->assertSame('0012345678', $sheet->getCell('B3')->getValue());
     }
 
     public function test_empty_export_still_has_the_22_column_header(): void

@@ -18,7 +18,7 @@ class ImportEducationData extends Command
     protected $signature = 'data:import-education
         {--universities=database/data/perguruan-tinggi.csv : Path to the universities CSV}
         {--study-programs=database/data/program-studi.csv : Path to the study programs CSV}
-        {--fresh : Remove existing universities and study programs before importing (refused while any intern exists, archived interns included)}';
+        {--fresh : Remove the existing Perguruan Tinggi institutions, their study programs and study programs without an institution before importing; schools and their majors are kept (refused while any intern exists, archived interns included)}';
 
     /**
      * The console command description.
@@ -62,10 +62,23 @@ class ImportEducationData extends Command
                 return self::FAILURE;
             }
 
-            $this->warn('Removing existing master data (study programs, universities)...');
+            // The datasets only hold higher education. Schools (Sekolah) and
+            // their majors are managed by administrators and are kept. The
+            // institutions are selected by a subquery, not a list of ids, to
+            // stay within SQL Server's parameter limit.
+            $this->warn('Removing existing Perguruan Tinggi master data (study programs, institutions); schools and their majors are kept...');
+            $higherEducation = University::query()
+                ->select('id')
+                ->where('institution_type', University::TYPE_PERGURUAN_TINGGI);
+
             // Order matters: study programs reference universities.
-            StudyProgram::query()->delete();
-            University::query()->delete();
+            StudyProgram::query()
+                ->whereNull('university_id')
+                ->orWhereIn('university_id', $higherEducation)
+                ->delete();
+            University::query()
+                ->where('institution_type', University::TYPE_PERGURUAN_TINGGI)
+                ->delete();
         }
 
         $this->importUniversities($universitiesPath);
@@ -132,6 +145,9 @@ class ImportEducationData extends Command
      * Import study programs from the CSV file, linking each to its university
      * by name when a matching university exists.
      *
+     * Only Perguruan Tinggi institutions are matched: a school with the same
+     * name as a dataset university never receives the dataset's programs.
+     *
      * Columns: No, Nama Prodi, Nama PT, Jenjang, LLDikti.
      */
     protected function importStudyPrograms(string $path): void
@@ -140,6 +156,7 @@ class ImportEducationData extends Command
 
         // Map university name => id for linking, loaded once.
         $universityIds = University::query()
+            ->where('institution_type', University::TYPE_PERGURUAN_TINGGI)
             ->pluck('id', 'name')
             ->all();
 

@@ -19,7 +19,20 @@ class UniversityFactory extends Factory
     {
         return [
             'name' => 'Universitas '.fake()->unique()->city(),
+            'institution_type' => University::TYPE_PERGURUAN_TINGGI,
             'lldikti' => (string) fake()->numberBetween(1, 16),
         ];
+    }
+
+    /**
+     * A school (Sekolah), which has no LLDikti.
+     */
+    public function school(): static
+    {
+        return $this->state(fn (): array => [
+            'name' => 'SMK Negeri '.fake()->unique()->numberBetween(1, 99999).' '.fake()->city(),
+            'institution_type' => University::TYPE_SEKOLAH,
+            'lldikti' => null,
+        ]);
     }
 }

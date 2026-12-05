@@ -39,8 +39,9 @@ tokens are not affected).
 | Leave requests, early departure letter | yes | yes | no |
 | Archive (soft delete) | no | no | yes |
 
-Archived interns can be restored unchanged: the program, division, university
-and study program they use cannot be deleted while they exist, archived or not.
+Archived interns can be restored unchanged: the program, division, education
+institution and study program (or major) they use cannot be deleted while they
+exist, archived or not.
 Signing in to AURA Mobile with the right password, a completed or archived
 intern gets the same answer, "Masa magang Anda telah berakhir.", and no
 session. Reporting and the Excel export always show each intern for their
@@ -142,9 +143,10 @@ The leave pages and the leave request PDF reach the intern through the user's
 intern profile (`User::intern()`), which leaves archived interns out. For a
 leave request of an archived intern:
 
-- the list and the detail page show "-" for NIM, program and division, and the
-  PDF shows "-" for NIM, Program Magang and Divisi;
-- searching by NIM and the administrator's division filter no longer find the
+- the list and the detail page show "-" for NIM/NISN, program and division
+  (the detail labels it "NIM/NISN", as the institution type is not known), and
+  the PDF shows "-" for NIM/NISN, Program Magang and Divisi;
+- searching by NIM/NISN and the administrator's division filter no longer find the
   request (searching by name or request number still does);
 - a Mentor no longer sees it in the list and gets `403` on the detail page and
   the PDF;

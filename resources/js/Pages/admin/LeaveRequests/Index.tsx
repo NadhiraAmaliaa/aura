@@ -156,7 +156,7 @@ export default function Index({
             ),
         },
         {
-            header: "NIM",
+            header: "NIM/NISN",
             cell: (leave) => (
                 <span className="font-mono text-sm text-on-surface-variant">
                     {leave.user?.intern?.nim ?? "-"}
@@ -254,7 +254,10 @@ export default function Index({
                     </>
                 }
             >
-                <FilterField label="Cari nomor / nama / NIM" htmlFor="search">
+                <FilterField
+                    label="Cari nomor / nama / NIM/NISN"
+                    htmlFor="search"
+                >
                     <input
                         id="search"
                         type="text"

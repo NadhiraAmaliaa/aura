@@ -153,16 +153,16 @@ export default function Index({
             ),
         },
         {
-            header: "NIM",
+            header: "NIM/NISN",
             cell: (intern) => intern.nim ?? "-",
         },
         {
-            header: "Perguruan Tinggi",
+            header: "Institusi Pendidikan",
             cell: (intern) =>
                 intern.university_ref?.name ?? intern.university ?? "-",
         },
         {
-            header: "Program Studi",
+            header: "Program Studi/Jurusan",
             cell: (intern) => intern.study_program?.name ?? intern.major ?? "-",
         },
         {
@@ -335,7 +335,7 @@ export default function Index({
                                 htmlFor="search"
                                 className="mb-1 block text-xs font-medium text-on-surface-variant"
                             >
-                                Cari nama atau NIM
+                                Cari nama atau NIM/NISN
                             </label>
                             <input
                                 id="search"

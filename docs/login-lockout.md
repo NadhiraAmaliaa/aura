@@ -1,7 +1,7 @@
 # Login lockout
 
 Failed logins are counted per login identity, on the web (administrators and
-Mentors, by NIK) and in AURA Mobile (interns, by institution + NIM), whatever
+Mentors, by NIK) and in AURA Mobile (interns, by institution + NIM/NISN), whatever
 network or device is used (`App\Support\LoginLockout`).
 
 | Failed attempts | Web cooldown | AURA Mobile cooldown |
@@ -20,7 +20,7 @@ network or device is used (`App\Support\LoginLockout`).
   "Lupa password?" reset. Editing an account without a new password does not
   clear it.
 - Only wrong credentials count. An unknown or ineligible identity (unknown
-  NIK, inactive or non-staff account on the web; unknown institution + NIM in
+  NIK, inactive or non-staff account on the web; unknown institution + NIM/NISN in
   AURA Mobile) is refused and counted exactly like a wrong password, so the
   answers never reveal which accounts exist. Invalid input is not counted.
 - In AURA Mobile, the right password of a completed or archived intern gets
@@ -52,7 +52,7 @@ mobile login route (10 requests per minute) is unchanged.
   requests (`CACHE_STORE=database` or `file`); clearing the cache lifts all
   lockouts.
 - Because the count follows the identity, someone who knows a NIK or an
-  institution + NIM can keep that login in cooldown (at most 15 minutes at a
+  institution + NIM/NISN can keep that login in cooldown (at most 15 minutes at a
   time). An administrator can lift it by setting a new password; an
   administrator can also use "Lupa password?".
 - The web login has no per-IP limit; the per-identity count is the protection

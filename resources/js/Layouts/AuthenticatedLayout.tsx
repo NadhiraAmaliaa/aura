@@ -111,13 +111,13 @@ const adminNav: NavEntry[] = [
                 activePattern: "admin.divisions.*",
             },
             {
-                label: "Perguruan Tinggi",
+                label: "Institusi Pendidikan",
                 icon: "account_balance",
                 routeName: "admin.universities.index",
                 activePattern: "admin.universities.*",
             },
             {
-                label: "Program Studi",
+                label: "Prodi/Jurusan",
                 icon: "menu_book",
                 routeName: "admin.study-programs.index",
                 activePattern: "admin.study-programs.*",

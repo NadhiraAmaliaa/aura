@@ -104,7 +104,7 @@ export default function Index({
             cell: (program) => program.level ?? "-",
         },
         {
-            header: "Perguruan Tinggi",
+            header: "Institusi Pendidikan",
             cell: (program) => program.university?.name ?? "-",
         },
         {
@@ -134,13 +134,13 @@ export default function Index({
                 <RowActions>
                     <IconAction
                         icon="edit"
-                        label="Ubah program studi"
+                        label="Ubah program studi/jurusan"
                         tone="edit"
                         onClick={() => openEdit(program)}
                     />
                     <IconAction
                         icon="delete"
-                        label="Hapus program studi"
+                        label="Hapus program studi/jurusan"
                         tone="delete"
                         disabled={program.all_interns_count > 0}
                         onClick={() => openDelete(program)}
@@ -153,12 +153,12 @@ export default function Index({
     return (
         <AuthenticatedLayout
             header={
-                <PageHeader title="Program Studi">
+                <PageHeader title="Program Studi/Jurusan">
                     <ActionButton label="Tambah" onClick={openCreate} />
                 </PageHeader>
             }
         >
-            <Head title="Program Studi" />
+            <Head title="Program Studi/Jurusan" />
 
             <FilterCard
                 onSubmit={(event) => {
@@ -174,17 +174,20 @@ export default function Index({
                     </button>
                 }
             >
-                <FilterField label="Perguruan Tinggi">
+                <FilterField label="Institusi Pendidikan">
                     <Autocomplete
                         url={route("lookup.universities")}
                         value={universityId}
                         displayValue={selectedUniversity?.name ?? ""}
-                        placeholder="Semua / cari perguruan tinggi..."
+                        placeholder="Semua / cari institusi..."
                         onSelect={handleUniversityFilter}
                     />
                 </FilterField>
 
-                <FilterField label="Cari nama program studi" htmlFor="search">
+                <FilterField
+                    label="Cari nama program studi/jurusan"
+                    htmlFor="search"
+                >
                     <input
                         id="search"
                         type="text"
@@ -218,7 +221,7 @@ export default function Index({
                     rows={studyPrograms.data}
                     getRowKey={(program) => program.id}
                     emptyIcon="menu_book"
-                    emptyText="Tidak ada program studi yang cocok."
+                    emptyText="Tidak ada program studi/jurusan yang cocok."
                 />
 
                 <TableFooter
@@ -239,10 +242,10 @@ export default function Index({
             <ConfirmDeleteDialog
                 open={deleteOpen}
                 onOpenChange={setDeleteOpen}
-                title="Hapus program studi ini?"
+                title="Hapus program studi/jurusan ini?"
                 description={
                     <>
-                        Program studi{" "}
+                        Program studi/jurusan{" "}
                         <span className="font-semibold text-foreground">
                             {deleting?.name}
                         </span>{" "}

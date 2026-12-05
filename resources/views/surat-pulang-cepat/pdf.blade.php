@@ -69,7 +69,7 @@
             <td>{{ $identity['name'] }}</td>
         </tr>
         <tr>
-            <td class="label">NIM</td><td class="colon">:</td>
+            <td class="label">{{ $labels['identifier'] }}</td><td class="colon">:</td>
             <td>{{ $identity['nim'] }}</td>
         </tr>
         <tr>
@@ -77,11 +77,11 @@
             <td>{{ $identity['program'] }}</td>
         </tr>
         <tr>
-            <td class="label">Universitas</td><td class="colon">:</td>
+            <td class="label">Institusi Pendidikan</td><td class="colon">:</td>
             <td>{{ $identity['university'] }}</td>
         </tr>
         <tr>
-            <td class="label">Jurusan</td><td class="colon">:</td>
+            <td class="label">{{ $labels['studyProgram'] }}</td><td class="colon">:</td>
             <td>{{ $identity['major'] }}</td>
         </tr>
         <tr>

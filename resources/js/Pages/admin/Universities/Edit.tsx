@@ -13,11 +13,11 @@ export default function Edit({ university }: { university: University }) {
         <AuthenticatedLayout
             header={
                 <h1 className="text-[28px] font-extrabold tracking-tight text-on-surface">
-                    Ubah Perguruan Tinggi
+                    Ubah Institusi Pendidikan
                 </h1>
             }
         >
-            <Head title="Ubah Perguruan Tinggi" />
+            <Head title="Ubah Institusi Pendidikan" />
 
             <UniversityFormDialog
                 university={university}

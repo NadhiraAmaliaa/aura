@@ -21,12 +21,18 @@ class UniversityController extends Controller
      * search still paginates (ordered by name) but the UI is search-first.
      *
      * interns_count (shown) leaves archived interns out; all_interns_count
-     * includes them and only decides whether the university can be deleted.
+     * includes them and decides whether the university can be deleted or its
+     * institution type changed.
      */
     public function index(Request $request): Response
     {
         $search = trim((string) $request->query('search', ''));
         $status = (string) $request->query('status', '');
+        $type = (string) $request->query('type', '');
+
+        if (! in_array($type, University::TYPES, true)) {
+            $type = '';
+        }
 
         $universities = University::query()
             ->withCount(['interns', 'studyPrograms'])
@@ -34,6 +40,7 @@ class UniversityController extends Controller
             ->when($search !== '', fn ($query) => $query->search($search))
             ->when($status === 'active', fn ($query) => $query->where('is_active', true))
             ->when($status === 'inactive', fn ($query) => $query->where('is_active', false))
+            ->when($type !== '', fn ($query) => $query->where('institution_type', $type))
             ->orderBy('name')
             ->paginate(15)
             ->withQueryString();
@@ -43,6 +50,7 @@ class UniversityController extends Controller
             'filters' => [
                 'search' => $search,
                 'status' => $status,
+                'type' => $type,
             ],
         ]);
     }
@@ -64,14 +72,19 @@ class UniversityController extends Controller
 
         return redirect()
             ->route('admin.universities.index')
-            ->with('status', 'Perguruan tinggi berhasil ditambahkan.');
+            ->with('status', 'Institusi pendidikan berhasil ditambahkan.');
     }
 
     /**
      * Show the form for editing the specified university.
+     *
+     * all_interns_count (archived interns included) tells the form whether
+     * the institution type is locked.
      */
     public function edit(University $university): Response
     {
+        $university->loadCount(['interns as all_interns_count' => fn ($query) => $query->withTrashed()]);
+
         return Inertia::render('admin/Universities/Edit', [
             'university' => $university,
         ]);
@@ -86,7 +99,7 @@ class UniversityController extends Controller
 
         return redirect()
             ->route('admin.universities.index')
-            ->with('status', 'Perguruan tinggi berhasil diperbarui.');
+            ->with('status', 'Institusi pendidikan berhasil diperbarui.');
     }
 
     /**
@@ -102,13 +115,13 @@ class UniversityController extends Controller
         if ($university->interns()->withTrashed()->exists() || $university->studyPrograms()->exists()) {
             return redirect()
                 ->route('admin.universities.index')
-                ->with('error', 'Perguruan tinggi tidak dapat dihapus karena masih digunakan. Nonaktifkan saja agar data lama tetap aman.');
+                ->with('error', 'Institusi pendidikan tidak dapat dihapus karena masih digunakan. Nonaktifkan saja agar data lama tetap aman.');
         }
 
         $university->delete();
 
         return redirect()
             ->route('admin.universities.index')
-            ->with('status', 'Perguruan tinggi berhasil dihapus.');
+            ->with('status', 'Institusi pendidikan berhasil dihapus.');
     }
 }

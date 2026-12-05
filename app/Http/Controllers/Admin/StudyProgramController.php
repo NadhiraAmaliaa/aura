@@ -34,7 +34,7 @@ class StudyProgramController extends Controller
             : null;
 
         $studyPrograms = StudyProgram::query()
-            ->with('university:id,name')
+            ->with('university:id,name,institution_type')
             ->withCount('interns')
             ->withCount(['interns as all_interns_count' => fn ($query) => $query->withTrashed()])
             ->when($search !== '', fn ($query) => $query->search($search))
@@ -46,7 +46,7 @@ class StudyProgramController extends Controller
             ->withQueryString();
 
         $selectedUniversity = $universityId !== null
-            ? University::query()->find($universityId, ['id', 'name'])
+            ? University::query()->find($universityId, ['id', 'name', 'institution_type'])
             : null;
 
         return Inertia::render('admin/StudyPrograms/Index', [
@@ -70,7 +70,7 @@ class StudyProgramController extends Controller
             : null;
 
         $university = $universityId !== null
-            ? University::query()->find($universityId, ['id', 'name'])
+            ? University::query()->find($universityId, ['id', 'name', 'institution_type'])
             : null;
 
         return Inertia::render('admin/StudyPrograms/Create', [
@@ -87,7 +87,7 @@ class StudyProgramController extends Controller
 
         return redirect()
             ->route('admin.study-programs.index', ['university_id' => $request->integer('university_id')])
-            ->with('status', 'Program studi berhasil ditambahkan.');
+            ->with('status', 'Program studi/jurusan berhasil ditambahkan.');
     }
 
     /**
@@ -95,7 +95,7 @@ class StudyProgramController extends Controller
      */
     public function edit(StudyProgram $studyProgram): Response
     {
-        $studyProgram->load('university:id,name');
+        $studyProgram->load('university:id,name,institution_type');
 
         return Inertia::render('admin/StudyPrograms/Edit', [
             'studyProgram' => $studyProgram,
@@ -111,7 +111,7 @@ class StudyProgramController extends Controller
 
         return redirect()
             ->route('admin.study-programs.index', ['university_id' => $request->integer('university_id')])
-            ->with('status', 'Program studi berhasil diperbarui.');
+            ->with('status', 'Program studi/jurusan berhasil diperbarui.');
     }
 
     /**
@@ -127,13 +127,13 @@ class StudyProgramController extends Controller
         if ($studyProgram->interns()->withTrashed()->exists()) {
             return redirect()
                 ->route('admin.study-programs.index')
-                ->with('error', 'Program studi tidak dapat dihapus karena masih digunakan oleh peserta. Nonaktifkan saja agar data lama tetap aman.');
+                ->with('error', 'Program studi/jurusan tidak dapat dihapus karena masih digunakan oleh peserta. Nonaktifkan saja agar data lama tetap aman.');
         }
 
         $studyProgram->delete();
 
         return redirect()
             ->route('admin.study-programs.index')
-            ->with('status', 'Program studi berhasil dihapus.');
+            ->with('status', 'Program studi/jurusan berhasil dihapus.');
     }
 }

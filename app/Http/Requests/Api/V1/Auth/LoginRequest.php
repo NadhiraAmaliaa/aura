@@ -53,8 +53,8 @@ class LoginRequest extends FormRequest
     public function attributes(): array
     {
         return [
-            'university_id' => 'universitas',
-            'nim' => 'NIM',
+            'university_id' => 'institusi pendidikan',
+            'nim' => 'NIM/NISN',
             'password' => 'kata sandi',
         ];
     }

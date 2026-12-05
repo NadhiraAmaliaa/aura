@@ -4,6 +4,8 @@ namespace Tests\Feature\Api\V1\Leave;
 
 use App\Models\Division;
 use App\Models\Intern;
+use App\Models\StudyProgram;
+use App\Models\University;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
@@ -289,5 +291,76 @@ class SuratPulangCepatTest extends TestCase
         Sanctum::actingAs($user->fresh());
 
         $this->post('/api/v1/surat-pulang-cepat/pdf', $this->validPayload())->assertOk();
+    }
+
+    /**
+     * The letter for an intern registered at the given institution: the
+     * response and the HTML that was fed to DomPDF.
+     *
+     * @return array{0: TestResponse, 1: string}
+     */
+    private function letterAt(University $institution, string $identifier, string $studyProgram): array
+    {
+        $user = User::factory()->create(['role' => 'intern']);
+        Intern::factory()->create([
+            'user_id' => $user->id,
+            'university_id' => $institution->id,
+            'study_program_id' => StudyProgram::factory()->create(['university_id' => $institution->id, 'name' => $studyProgram])->id,
+            'nim' => $identifier,
+            'start_date' => '2026-01-01',
+            'end_date' => '2026-12-31',
+        ]);
+
+        $data = null;
+        View::composer('surat-pulang-cepat.pdf', function ($view) use (&$data): void {
+            $data = $view->getData();
+        });
+
+        Sanctum::actingAs($user->fresh());
+
+        $response = $this->post('/api/v1/surat-pulang-cepat/pdf', $this->validPayload())->assertOk();
+        $this->assertNotNull($data, 'The letter view was not rendered.');
+
+        return [$response, view('surat-pulang-cepat.pdf', $data)->render()];
+    }
+
+    /**
+     * Assert a label row of the letter: label, colon, value.
+     */
+    private function assertLetterRow(string $html, string $label, string $value): void
+    {
+        $this->assertMatchesRegularExpression(
+            '~<td class="label">'.preg_quote($label, '~').'</td><td class="colon">:</td>\s*<td>'.preg_quote(e($value), '~').'</td>~',
+            $html
+        );
+    }
+
+    public function test_letter_labels_a_university_intern_with_nim_and_program_studi(): void
+    {
+        $university = University::factory()->create(['name' => 'Universitas Surat']);
+        [, $html] = $this->letterAt($university, '21/473857/PA/20504', 'Agroteknologi');
+
+        $this->assertLetterRow($html, 'NIM', '21/473857/PA/20504');
+        $this->assertLetterRow($html, 'Institusi Pendidikan', 'Universitas Surat');
+        $this->assertLetterRow($html, 'Program Studi', 'Agroteknologi');
+        $this->assertStringNotContainsString('>Universitas</td>', $html);
+        $this->assertStringNotContainsString('>NISN</td>', $html);
+    }
+
+    public function test_letter_labels_a_school_student_with_nisn_and_jurusan(): void
+    {
+        $school = University::factory()->school()->create(['name' => 'SMK Negeri Surat']);
+        [$response, $html] = $this->letterAt($school, '0012345678', 'Akuntansi');
+
+        $this->assertLetterRow($html, 'NISN', '0012345678');
+        $this->assertLetterRow($html, 'Institusi Pendidikan', 'SMK Negeri Surat');
+        $this->assertLetterRow($html, 'Jurusan', 'Akuntansi');
+        $this->assertStringNotContainsString('>NIM</td>', $html);
+
+        // The file name keeps the leading zeros, as for any digit identifier.
+        $this->assertSame(
+            'inline; filename=surat-izin-pulang-0012345678-20260706.pdf',
+            $response->headers->get('content-disposition')
+        );
     }
 }

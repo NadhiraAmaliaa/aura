@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests;
 
+use App\Models\University;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
@@ -24,6 +25,7 @@ class StoreUniversityRequest extends FormRequest
     {
         return [
             'name' => ['required', 'string', 'max:255', Rule::unique('universities', 'name')],
+            'institution_type' => ['required', 'string', Rule::in(University::TYPES)],
             'lldikti' => ['nullable', 'string', 'max:20'],
             'is_active' => ['boolean'],
         ];
@@ -31,11 +33,14 @@ class StoreUniversityRequest extends FormRequest
 
     /**
      * Prepare the data for validation.
+     *
+     * LLDikti only applies to higher education, so a school stores none.
      */
     protected function prepareForValidation(): void
     {
         $this->merge([
             'is_active' => $this->has('is_active') ? $this->boolean('is_active') : true,
+            ...($this->input('institution_type') === University::TYPE_SEKOLAH ? ['lldikti' => null] : []),
         ]);
     }
 
@@ -47,8 +52,10 @@ class StoreUniversityRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'name.required' => 'Nama perguruan tinggi wajib diisi.',
-            'name.unique' => 'Nama perguruan tinggi tersebut sudah terdaftar.',
+            'name.required' => 'Nama institusi pendidikan wajib diisi.',
+            'name.unique' => 'Nama institusi pendidikan tersebut sudah terdaftar.',
+            'institution_type.required' => 'Jenis institusi wajib dipilih.',
+            'institution_type.in' => 'Jenis institusi tidak valid.',
         ];
     }
 }

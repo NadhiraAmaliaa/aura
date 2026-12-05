@@ -1,4 +1,7 @@
-import Autocomplete, { AutocompleteOption } from "@/Components/Autocomplete";
+import Autocomplete, {
+    AutocompleteCreateAction,
+    AutocompleteOption,
+} from "@/Components/Autocomplete";
 import InputError from "@/Components/InputError";
 import InputLabel from "@/Components/InputLabel";
 import MaterialIcon from "@/Components/MaterialIcon";
@@ -6,7 +9,12 @@ import PrimaryButton from "@/Components/PrimaryButton";
 import SelectInput from "@/Components/SelectInput";
 import TextInput from "@/Components/TextInput";
 import { postJson } from "@/lib/http";
-import { Intern, InternProgram } from "@/types";
+import {
+    identifierLabel,
+    institutionTypeLabels,
+    studyProgramLabel,
+} from "@/lib/labels";
+import { InstitutionType, Intern, InternProgram } from "@/types";
 import { Link, useForm } from "@inertiajs/react";
 import { FormEventHandler, useRef, useState } from "react";
 
@@ -63,12 +71,29 @@ export default function InternForm({
         effectiveEndDate !== "" &&
         effectiveEndDate < effectiveStartDate;
 
+    // The selected institution's type names the identifier (NIM or NISN) and
+    // the study program (Program Studi or Jurusan) and sets the identifier
+    // rules; without an institution both names are shown.
+    const [institutionType, setInstitutionType] =
+        useState<InstitutionType | null>(
+            intern?.university_ref?.institution_type ?? null,
+        );
+    const isSchool = institutionType === "sekolah";
+    const identifier = identifierLabel(institutionType);
+    const programLabel = studyProgramLabel(institutionType);
+    const programNoun = programLabel.toLowerCase();
+
     // Display names for the autocomplete fields when editing. The relation
     // names are preferred, falling back to the denormalised text columns.
     const universityDisplay =
         intern?.university_ref?.name ?? intern?.university ?? "";
     const studyProgramDisplay =
         intern?.study_program?.name ?? intern?.major ?? "";
+
+    // The registered institution (ids may arrive as strings from SQL Server).
+    const isRegisteredInstitution = (id: number | string) =>
+        intern?.university_id != null &&
+        String(id) === String(intern.university_id);
     const divisionDisplay =
         intern?.division_ref?.name ?? intern?.division ?? "";
 
@@ -76,9 +101,15 @@ export default function InternForm({
         setData((previous) => ({
             ...previous,
             university_id: option ? option.id : "",
-            // Changing the university invalidates the chosen study program.
-            study_program_id: "",
+            // Changing the institution invalidates the chosen study program;
+            // going back to the registered one restores the registered
+            // program, which is what the study program field then shows.
+            study_program_id:
+                option && isRegisteredInstitution(option.id)
+                    ? (intern?.study_program_id ?? "")
+                    : "",
         }));
+        setInstitutionType(option?.institution_type ?? null);
     };
 
     const handleStudyProgram = (option: AutocompleteOption | null) => {
@@ -89,17 +120,24 @@ export default function InternForm({
         setData("division_id", option ? option.id : "");
     };
 
-    // Quick-create a university from the autocomplete when it is missing. The
-    // created option is returned so the Autocomplete selects it immediately
-    // (which also resets the study program via handleUniversity).
-    const createUniversity = async (
-        name: string,
-    ): Promise<AutocompleteOption | null> => {
-        return postJson(route("admin.lookup.universities.store"), { name });
-    };
+    // Quick-create a missing institution from the autocomplete, as a
+    // Perguruan Tinggi or a Sekolah (one row each). The created option, with
+    // its type, is returned so the Autocomplete selects it immediately (which
+    // also resets the study program via handleUniversity).
+    const institutionCreateActions: AutocompleteCreateAction[] = (
+        Object.keys(institutionTypeLabels) as InstitutionType[]
+    ).map((type) => ({
+        label: (name) =>
+            `Tambah "${name}" sebagai ${institutionTypeLabels[type]}`,
+        onCreate: (name) =>
+            postJson(route("admin.lookup.universities.store"), {
+                name,
+                institution_type: type,
+            }),
+    }));
 
-    // Quick-create a study program under the currently selected university. A
-    // study program must always belong to a university.
+    // Quick-create a study program (or major) under the currently selected
+    // institution. A study program must always belong to an institution.
     const createStudyProgram = async (
         name: string,
     ): Promise<AutocompleteOption | null> => {
@@ -161,10 +199,10 @@ export default function InternForm({
                             value={data.nim}
                             readOnly
                             tabIndex={-1}
-                            placeholder="Mengikuti NIM"
+                            placeholder={`Mengikuti ${identifier}`}
                         />
                         <p className="mt-1 text-xs text-on-surface-variant">
-                            Username otomatis mengikuti NIM peserta.
+                            Username otomatis mengikuti {identifier} peserta.
                         </p>
                     </div>
                     <div>
@@ -292,19 +330,9 @@ export default function InternForm({
                         />
                     </div>
                     <div>
-                        <InputLabel htmlFor="nim" value="NIM" />
-                        <TextInput
-                            id="nim"
-                            className="mt-1 block w-full"
-                            value={data.nim}
-                            onChange={(e) => setData("nim", e.target.value)}
-                        />
-                        <InputError className="mt-2" message={errors.nim} />
-                    </div>
-                    <div>
                         <InputLabel
                             htmlFor="university_id"
-                            value="Perguruan Tinggi"
+                            value="Institusi Pendidikan"
                         />
                         <div className="mt-1">
                             <Autocomplete
@@ -312,10 +340,9 @@ export default function InternForm({
                                 url={route("lookup.universities")}
                                 value={data.university_id}
                                 displayValue={universityDisplay}
-                                placeholder="Cari perguruan tinggi..."
+                                placeholder="Cari institusi pendidikan..."
                                 onSelect={handleUniversity}
-                                onCreate={createUniversity}
-                                createLabel="Tambah perguruan tinggi"
+                                createActions={institutionCreateActions}
                             />
                         </div>
                         <InputError
@@ -324,26 +351,46 @@ export default function InternForm({
                         />
                     </div>
                     <div>
+                        <InputLabel htmlFor="nim" value={identifier} />
+                        <TextInput
+                            id="nim"
+                            className="mt-1 block w-full"
+                            value={data.nim}
+                            inputMode={isSchool ? "numeric" : undefined}
+                            maxLength={isSchool ? 10 : undefined}
+                            onChange={(e) => setData("nim", e.target.value)}
+                        />
+                        <InputError className="mt-2" message={errors.nim} />
+                    </div>
+                    <div>
                         <InputLabel
                             htmlFor="study_program_id"
-                            value="Program Studi"
+                            value={programLabel}
                         />
                         <div className="mt-1">
+                            {/* A new institution starts the field afresh, so neither
+                                the text nor the suggestions of another
+                                institution's programs remain. */}
                             <Autocomplete
+                                key={String(data.university_id)}
                                 id="study_program_id"
                                 url={route("admin.lookup.study-programs")}
                                 value={data.study_program_id}
-                                displayValue={studyProgramDisplay}
+                                displayValue={
+                                    isRegisteredInstitution(data.university_id)
+                                        ? studyProgramDisplay
+                                        : ""
+                                }
                                 params={{ university_id: data.university_id }}
                                 disabled={!data.university_id}
                                 placeholder={
                                     data.university_id
-                                        ? "Cari program studi..."
-                                        : "Pilih perguruan tinggi dahulu"
+                                        ? `Cari ${programNoun}...`
+                                        : "Pilih institusi pendidikan dahulu"
                                 }
                                 onSelect={handleStudyProgram}
                                 onCreate={createStudyProgram}
-                                createLabel="Tambah program studi"
+                                createLabel={`Tambah ${programNoun}`}
                             />
                         </div>
                         <InputError

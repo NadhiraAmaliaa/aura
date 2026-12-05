@@ -26,15 +26,15 @@ class MasterDataDeletionTest extends TestCase
     private const REFUSED = [
         'intern-programs' => 'Program magang tidak dapat dihapus karena masih memiliki peserta.',
         'divisions' => 'Divisi tidak dapat dihapus karena masih memiliki peserta. Nonaktifkan divisi jika tidak digunakan lagi.',
-        'universities' => 'Perguruan tinggi tidak dapat dihapus karena masih digunakan. Nonaktifkan saja agar data lama tetap aman.',
-        'study-programs' => 'Program studi tidak dapat dihapus karena masih digunakan oleh peserta. Nonaktifkan saja agar data lama tetap aman.',
+        'universities' => 'Institusi pendidikan tidak dapat dihapus karena masih digunakan. Nonaktifkan saja agar data lama tetap aman.',
+        'study-programs' => 'Program studi/jurusan tidak dapat dihapus karena masih digunakan oleh peserta. Nonaktifkan saja agar data lama tetap aman.',
     ];
 
     private const DELETED = [
         'intern-programs' => 'Program magang berhasil dihapus.',
         'divisions' => 'Divisi berhasil dihapus.',
-        'universities' => 'Perguruan tinggi berhasil dihapus.',
-        'study-programs' => 'Program studi berhasil dihapus.',
+        'universities' => 'Institusi pendidikan berhasil dihapus.',
+        'study-programs' => 'Program studi/jurusan berhasil dihapus.',
     ];
 
     private User $admin;
