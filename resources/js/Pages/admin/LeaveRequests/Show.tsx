@@ -4,7 +4,12 @@ import DangerButton from "@/Components/DangerButton";
 import InputLabel from "@/Components/InputLabel";
 import PrimaryButton from "@/Components/PrimaryButton";
 import TextareaInput from "@/Components/TextareaInput";
-import { formatDate, leaveStatusLabels, leaveTypeLabels } from "@/lib/labels";
+import {
+    formatDate,
+    identifierLabel,
+    leaveStatusLabels,
+    leaveTypeLabels,
+} from "@/lib/labels";
 import AuthenticatedLayout from "@/Layouts/AuthenticatedLayout";
 import { LeaveRequest, LeaveStatus, PageProps } from "@/types";
 import { Head, Link, useForm, usePage } from "@inertiajs/react";
@@ -91,7 +96,10 @@ export default function Show({ leaveRequest }: { leaveRequest: LeaveRequest }) {
                             </div>
                             <Row label="Nama" value={leaveRequest.user?.name} />
                             <Row
-                                label="NIM"
+                                label={identifierLabel(
+                                    leaveRequest.user?.intern?.university_ref
+                                        ?.institution_type,
+                                )}
                                 value={leaveRequest.user?.intern?.nim ?? "-"}
                             />
                             <Row

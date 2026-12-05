@@ -1,8 +1,10 @@
 import StatusBadge from "@/Components/admin/StatusBadge";
 import {
     formatDate,
+    identifierLabel,
     internStatusBadgeTone,
     internStatusLabels,
+    studyProgramLabel,
 } from "@/lib/labels";
 import AuthenticatedLayout from "@/Layouts/AuthenticatedLayout";
 import { Intern, PageProps } from "@/types";
@@ -25,6 +27,7 @@ export default function Show({ intern }: { intern: Intern }) {
         intern.start_date && intern.end_date
             ? `${formatDate(intern.start_date)} - ${formatDate(intern.end_date)}`
             : "-";
+    const institutionType = intern.university_ref?.institution_type;
 
     return (
         <AuthenticatedLayout
@@ -68,7 +71,10 @@ export default function Show({ intern }: { intern: Intern }) {
                     </div>
                     <dl className="divide-y divide-outline-variant">
                         <Row label="Nama" value={intern.user?.name} />
-                        <Row label="NIM" value={intern.nim} />
+                        <Row
+                            label={identifierLabel(institutionType)}
+                            value={intern.nim}
+                        />
                         <Row label="Email" value={intern.user?.email} />
                         <Row label="Nomor Telepon" value={intern.phone} />
                     </dl>
@@ -84,11 +90,11 @@ export default function Show({ intern }: { intern: Intern }) {
                             value={intern.intern_program?.name}
                         />
                         <Row
-                            label="Perguruan Tinggi"
+                            label="Institusi Pendidikan"
                             value={intern.university_ref?.name ?? intern.university}
                         />
                         <Row
-                            label="Program Studi"
+                            label={studyProgramLabel(institutionType)}
                             value={intern.study_program?.name ?? intern.major}
                         />
                         <Row
