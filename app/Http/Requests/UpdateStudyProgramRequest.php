@@ -57,10 +57,10 @@ class UpdateStudyProgramRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'university_id.required' => 'Perguruan tinggi wajib dipilih.',
-            'university_id.exists' => 'Perguruan tinggi tidak valid.',
-            'name.required' => 'Nama program studi wajib diisi.',
-            'name.unique' => 'Program studi tersebut sudah terdaftar pada perguruan tinggi ini.',
+            'university_id.required' => 'Institusi pendidikan wajib dipilih.',
+            'university_id.exists' => 'Institusi pendidikan tidak valid.',
+            'name.required' => 'Nama program studi/jurusan wajib diisi.',
+            'name.unique' => 'Program studi/jurusan tersebut sudah terdaftar pada institusi pendidikan ini.',
         ];
     }
 }

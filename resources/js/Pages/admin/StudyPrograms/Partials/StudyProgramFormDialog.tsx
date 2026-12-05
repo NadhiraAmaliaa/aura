@@ -4,9 +4,9 @@ import FormDialog from "@/Components/admin/FormDialog";
 import InputError from "@/Components/InputError";
 import InputLabel from "@/Components/InputLabel";
 import TextInput from "@/Components/TextInput";
-import { StudyProgram, University } from "@/types";
+import { InstitutionType, StudyProgram, University } from "@/types";
 import { useForm } from "@inertiajs/react";
-import { FormEventHandler, useEffect } from "react";
+import { FormEventHandler, useEffect, useState } from "react";
 
 interface StudyProgramFormData {
     university_id: number | string;
@@ -28,6 +28,14 @@ function initialData(
     };
 }
 
+// Jenjang stays free text; the hint suggests the usual levels for the selected
+// institution type.
+function levelLabel(type: InstitutionType | null): string {
+    return type === "sekolah"
+        ? "Jenjang (opsional, mis. SMK, MAK)"
+        : "Jenjang (opsional, mis. D-III, S1)";
+}
+
 export default function StudyProgramFormDialog({
     studyProgram,
     university,
@@ -44,9 +52,18 @@ export default function StudyProgramFormDialog({
     const { data, setData, post, put, processing, errors, clearErrors } =
         useForm<StudyProgramFormData>(initialData(studyProgram, university));
 
+    const initialType = (): InstitutionType | null =>
+        (studyProgram
+            ? studyProgram.university?.institution_type
+            : university?.institution_type) ?? null;
+
+    const [institutionType, setInstitutionType] =
+        useState<InstitutionType | null>(initialType);
+
     useEffect(() => {
         if (open) {
             setData(initialData(studyProgram, university));
+            setInstitutionType(initialType());
             clearErrors();
         }
         // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -57,6 +74,7 @@ export default function StudyProgramFormDialog({
 
     const handleUniversity = (option: AutocompleteOption | null) => {
         setData("university_id", option ? option.id : "");
+        setInstitutionType(option?.institution_type ?? null);
     };
 
     const submit: FormEventHandler = (event) => {
@@ -78,20 +96,29 @@ export default function StudyProgramFormDialog({
         <FormDialog
             open={open}
             onOpenChange={onOpenChange}
-            title={isEdit ? "Ubah Program Studi" : "Tambah Program Studi"}
+            title={
+                isEdit
+                    ? "Ubah Program Studi/Jurusan"
+                    : "Tambah Program Studi/Jurusan"
+            }
             onSubmit={submit}
             processing={processing}
-            submitLabel={isEdit ? "Simpan Perubahan" : "Tambah Program Studi"}
+            submitLabel={
+                isEdit ? "Simpan Perubahan" : "Tambah Program Studi/Jurusan"
+            }
         >
             <div>
-                <InputLabel htmlFor="university_id" value="Perguruan Tinggi" />
+                <InputLabel
+                    htmlFor="university_id"
+                    value="Institusi Pendidikan"
+                />
                 <div className="mt-1">
                     <Autocomplete
                         id="university_id"
                         url={route("lookup.universities")}
                         value={data.university_id}
                         displayValue={universityDisplay}
-                        placeholder="Cari perguruan tinggi..."
+                        placeholder="Cari institusi pendidikan..."
                         onSelect={handleUniversity}
                     />
                 </div>
@@ -99,7 +126,10 @@ export default function StudyProgramFormDialog({
             </div>
 
             <div>
-                <InputLabel htmlFor="name" value="Nama Program Studi" />
+                <InputLabel
+                    htmlFor="name"
+                    value="Nama Program Studi/Jurusan"
+                />
                 <TextInput
                     id="name"
                     className="mt-1 block w-full"
@@ -110,10 +140,7 @@ export default function StudyProgramFormDialog({
             </div>
 
             <div>
-                <InputLabel
-                    htmlFor="level"
-                    value="Jenjang (opsional, mis. D-III, S1)"
-                />
+                <InputLabel htmlFor="level" value={levelLabel(institutionType)} />
                 <TextInput
                     id="level"
                     className="mt-1 block w-full"

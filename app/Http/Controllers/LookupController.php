@@ -17,7 +17,9 @@ class LookupController extends Controller
     private const LIMIT = 20;
 
     /**
-     * Search universities for the autocomplete field.
+     * Search universities (education institutions) for the autocomplete
+     * field. Each suggestion carries its institution type so the forms can
+     * label the identifier and the study program for it.
      *
      * Public: also used on the login screen so interns can pick their
      * university before authenticating. Only active universities are
@@ -33,12 +35,13 @@ class LookupController extends Controller
             ->search($term)
             ->orderBy('name')
             ->limit(self::LIMIT)
-            ->get(['id', 'name']);
+            ->get(['id', 'name', 'institution_type']);
 
         return response()->json(
             $universities->map(fn (University $university): array => [
                 'id' => $university->id,
                 'name' => $university->name,
+                'institution_type' => $university->institution_type,
             ])
         );
     }

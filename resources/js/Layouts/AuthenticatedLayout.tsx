@@ -117,7 +117,7 @@ const adminNav: NavEntry[] = [
                 activePattern: "admin.universities.*",
             },
             {
-                label: "Program Studi",
+                label: "Prodi/Jurusan",
                 icon: "menu_book",
                 routeName: "admin.study-programs.index",
                 activePattern: "admin.study-programs.*",

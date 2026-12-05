@@ -17,11 +17,11 @@ export default function Create({
         <AuthenticatedLayout
             header={
                 <h1 className="text-[28px] font-extrabold tracking-tight text-on-surface">
-                    Tambah Program Studi
+                    Tambah Program Studi/Jurusan
                 </h1>
             }
         >
-            <Head title="Tambah Program Studi" />
+            <Head title="Tambah Program Studi/Jurusan" />
 
             <StudyProgramFormDialog
                 university={university}

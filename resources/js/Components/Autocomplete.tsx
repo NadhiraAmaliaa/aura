@@ -1,9 +1,12 @@
+import { InstitutionType } from "@/types";
 import { useEffect, useMemo, useRef, useState } from "react";
 
 export interface AutocompleteOption {
     id: number;
     name: string;
     level?: string | null;
+    /** Sent by the institution lookup only. */
+    institution_type?: InstitutionType;
 }
 
 interface AutocompleteProps {
@@ -35,7 +38,7 @@ interface AutocompleteProps {
 /**
  * A searchable select that loads its options from a server endpoint as the
  * user types. The endpoint must accept a `q` query parameter and return a JSON
- * array of `{ id, name, level? }` objects.
+ * array of `{ id, name, level?, institution_type? }` objects.
  */
 export default function Autocomplete({
     id,

@@ -13,11 +13,11 @@ export default function Edit({ studyProgram }: { studyProgram: StudyProgram }) {
         <AuthenticatedLayout
             header={
                 <h1 className="text-[28px] font-extrabold tracking-tight text-on-surface">
-                    Ubah Program Studi
+                    Ubah Program Studi/Jurusan
                 </h1>
             }
         >
-            <Head title="Ubah Program Studi" />
+            <Head title="Ubah Program Studi/Jurusan" />
 
             <StudyProgramFormDialog
                 studyProgram={studyProgram}
