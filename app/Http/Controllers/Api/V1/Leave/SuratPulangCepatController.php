@@ -43,6 +43,13 @@ class SuratPulangCepatController extends Controller
             'division' => $intern?->divisionRef?->name ?? $intern?->division ?? '-',
         ];
 
+        // The identifier and study program are named after the intern's
+        // institution: NIM and Program Studi, or NISN and Jurusan at a school.
+        $labels = [
+            'identifier' => $intern?->universityRef?->identifierLabel() ?? 'NIM/NISN',
+            'studyProgram' => $intern?->universityRef?->studyProgramLabel() ?? 'Program Studi/Jurusan',
+        ];
+
         // The intern's mentor is the active supervisor of their division (the
         // same account notified of their leave requests). Null when none is
         // assigned, so the letter keeps its blank placeholder for the name.
@@ -66,6 +73,7 @@ class SuratPulangCepatController extends Controller
 
         $pdf = Pdf::loadView('surat-pulang-cepat.pdf', [
             'identity' => $identity,
+            'labels' => $labels,
             'mentorName' => $mentorName,
             'earlyLeaveDate' => $earlyLeaveDate,
             'leaveTime' => $leaveTime,
