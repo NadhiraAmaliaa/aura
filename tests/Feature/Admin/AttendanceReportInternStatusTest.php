@@ -179,6 +179,7 @@ class AttendanceReportInternStatusTest extends TestCase
             'terlambat' => 0,
             'izin' => 1,
             'tidak_hadir' => 18,
+            'hadir_hari_libur' => 0,
         ], $summary);
     }
 

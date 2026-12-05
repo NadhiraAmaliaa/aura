@@ -73,9 +73,14 @@ function pctOf(value: number, total: number) {
 
 export interface AttendanceChartProps {
     chart: AttendanceReportChart;
+    /** WFO/WFH/Dinas on non-working days included in the chart's slices. */
+    holidayAttendance?: number;
 }
 
-export default function AttendanceChart({ chart }: AttendanceChartProps) {
+export default function AttendanceChart({
+    chart,
+    holidayAttendance = 0,
+}: AttendanceChartProps) {
     const [activeTab, setActiveTab] = useState<ChartType>("pie");
 
     const labels = SERIES.map((s) => s.label);
@@ -96,7 +101,7 @@ export default function AttendanceChart({ chart }: AttendanceChartProps) {
                      </div>
                      <div style="padding-left:18px;line-height:1.8">
                        <span style="font-size:22px;font-weight:800;color:${p.color}">${p.value}</span>
-                       <span style="color:#9ca3af;margin-left:6px;font-size:12px">orang</span><br/>
+                       <br/>
                        <span style="color:#6b7280;font-size:12px">${p.percent}% dari total</span>
                      </div>`,
             },
@@ -190,7 +195,7 @@ export default function AttendanceChart({ chart }: AttendanceChartProps) {
                             </div>
                             <div style="padding-left:18px;line-height:1.8">
                               <span style="font-size:22px;font-weight:800;color:${s.color}">${p.value}</span>
-                              <span style="color:#9ca3af;font-size:12px;margin-left:6px">orang</span><br/>
+                              <br/>
                               <span style="color:#6b7280;font-size:12px">${pc}% dari total</span>
                             </div>`;
                 },
@@ -280,7 +285,7 @@ export default function AttendanceChart({ chart }: AttendanceChartProps) {
                             </div>
                             <div style="padding-left:18px;line-height:1.8">
                               <span style="font-size:22px;font-weight:800;color:${s.color}">${p.value}</span>
-                              <span style="color:#9ca3af;font-size:12px;margin-left:6px">orang</span><br/>
+                              <br/>
                               <span style="color:#6b7280;font-size:12px">${pc}% dari total</span>
                             </div>`;
                 },
@@ -365,7 +370,7 @@ export default function AttendanceChart({ chart }: AttendanceChartProps) {
                             </div>
                             <div style="padding-left:18px;line-height:1.8">
                               <span style="font-size:22px;font-weight:800;color:${s.color}">${p.value}</span>
-                              <span style="color:#9ca3af;font-size:12px;margin-left:6px">orang</span><br/>
+                              <br/>
                               <span style="color:#6b7280;font-size:12px">${pc}% dari total</span>
                             </div>`;
                 },
@@ -519,6 +524,14 @@ export default function AttendanceChart({ chart }: AttendanceChartProps) {
                     notMerge
                 />
             </div>
+
+            {holidayAttendance > 0 && (
+                <p className="border-t border-outline-variant px-6 py-3 text-xs text-on-surface-variant">
+                    Termasuk {holidayAttendance} kehadiran pada hari libur.
+                    Kartu ringkasan dan persentasenya hanya memperhitungkan
+                    hari kerja.
+                </p>
+            )}
         </div>
     );
 }

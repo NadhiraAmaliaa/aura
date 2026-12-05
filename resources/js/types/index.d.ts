@@ -211,6 +211,11 @@ export interface AttendanceReportSummary {
     terlambat: number;
     izin: number;
     tidak_hadir: number;
+    /**
+     * Attendance (WFO/WFH/Dinas) on non-working days. Not a card and not in
+     * any percentage; the chart includes it on top of the working days.
+     */
+    hadir_hari_libur: number;
 }
 
 export interface AttendanceReportChart {

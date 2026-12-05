@@ -22,9 +22,12 @@ use Tests\TestCase;
  * Regression tests for the web Reporting calculations:
  *  - attendance on a non-working day (national holiday, collective leave,
  *    weekend) is displayed but never late and never counted;
- *  - every summary figure and the chart are counted over eligible working days
- *    (intern x day within the period and the internship), which is also the
- *    percentage denominator;
+ *  - every summary figure is counted over eligible working days (intern x day
+ *    within the period and the internship), which is also the percentage
+ *    denominator;
+ *  - the chart's Izin and Tidak Hadir use the same working days, while its
+ *    WFO / WFH / Dinas also count actual attendance on non-working days
+ *    (reported as hadir_hari_libur, never in a card or percentage);
  *  - the intentional rules (future and today counted as Tidak Absen, sick leave
  *    after a check-in keeps the record, no check-out still counts as present).
  *
@@ -143,7 +146,8 @@ class AttendanceReportCalculationTest extends TestCase
     }
 
     /**
-     * Every statistic splits the eligible working days without overlap.
+     * The cards split the eligible working days without overlap; the chart
+     * adds only the attendance on non-working days on top of them.
      *
      * @param  array<string, mixed>  $report
      */
@@ -153,10 +157,10 @@ class AttendanceReportCalculationTest extends TestCase
         $chart = $report['chart'];
 
         $this->assertSame($summary['total_hari_kerja'], $summary['total_hadir'] + $summary['izin'] + $summary['tidak_hadir']);
-        $this->assertSame($summary['total_hari_kerja'], array_sum($chart));
-        $this->assertSame($summary['total_hadir'], $chart['wfo'] + $chart['wfh'] + $chart['dinas']);
+        $this->assertSame($summary['total_hadir'] + $summary['hadir_hari_libur'], $chart['wfo'] + $chart['wfh'] + $chart['dinas']);
         $this->assertSame($summary['izin'], $chart['izin']);
         $this->assertSame($summary['tidak_hadir'], $chart['tidak_hadir']);
+        $this->assertSame($summary['total_hari_kerja'] + $summary['hadir_hari_libur'], array_sum($chart));
         $this->assertLessThanOrEqual($summary['total_hadir'], $summary['terlambat']);
     }
 
@@ -213,9 +217,89 @@ class AttendanceReportCalculationTest extends TestCase
             'terlambat' => 2,     // Andi 5 Nov, Budi 9 Nov (not the holiday check-ins)
             'izin' => 1,          // Andi 12 Nov (not the Sunday record)
             'tidak_hadir' => 38,  // includes today and future working days
+            'hadir_hari_libur' => 3, // Andi 10 Nov WFO, 11 Nov Dinas, 14 Nov WFO (not the Sunday Izin)
         ], $report['summary']);
 
-        $this->assertSame(['wfo' => 4, 'wfh' => 1, 'dinas' => 0, 'izin' => 1, 'tidak_hadir' => 38], $report['chart']);
+        // Mixed range: the working days above plus the three holiday check-ins.
+        $this->assertSame(['wfo' => 6, 'wfh' => 1, 'dinas' => 1, 'izin' => 1, 'tidak_hadir' => 38], $report['chart']);
+        $this->assertConsistent($report);
+    }
+
+    public function test_working_day_only_range_is_unchanged(): void
+    {
+        // Mon 2 - Fri 6 Nov: Andi and Citra, five working days each.
+        $report = $this->report('2026-11-02', '2026-11-06');
+
+        $this->assertSame([
+            'total_peserta' => 2,
+            'total_hari_kerja' => 10,
+            'total_hadir' => 3,
+            'terlambat' => 1,
+            'izin' => 0,
+            'tidak_hadir' => 7,
+            'hadir_hari_libur' => 0,
+        ], $report['summary']);
+        $this->assertSame(['wfo' => 2, 'wfh' => 1, 'dinas' => 0, 'izin' => 0, 'tidak_hadir' => 7], $report['chart']);
+        $this->assertSame($report['summary']['total_hari_kerja'], array_sum($report['chart']));
+        $this->assertConsistent($report);
+    }
+
+    public function test_mixed_range_counts_holiday_attendance_only_in_the_chart(): void
+    {
+        // Mon 9 - Fri 13 Nov: working days 9, 12, 13 and the holidays 10, 11.
+        $report = $this->report('2026-11-09', '2026-11-13');
+
+        // Cards: working days only, exactly as before (3 interns x 3 days).
+        $this->assertSame([
+            'total_peserta' => 3,
+            'total_hari_kerja' => 9,
+            'total_hadir' => 1,   // Budi 9 Nov
+            'terlambat' => 1,
+            'izin' => 1,          // Andi 12 Nov
+            'tidak_hadir' => 7,
+            'hadir_hari_libur' => 2,
+        ], $report['summary']);
+
+        // Chart: Andi's holiday WFO (10 Nov) and Dinas (11 Nov) are added;
+        // they do not reduce Tidak Hadir, and nobody is absent on a holiday.
+        $this->assertSame(['wfo' => 2, 'wfh' => 0, 'dinas' => 1, 'izin' => 1, 'tidak_hadir' => 7], $report['chart']);
+        $this->assertConsistent($report);
+    }
+
+    public function test_holiday_only_range_with_attendance_shows_it_in_the_chart(): void
+    {
+        // Sat 14 - Sun 15 Nov: Andi checks in WFO on Saturday and has an
+        // approved Izin on Sunday; Budi and Citra do not attend.
+        $report = $this->report('2026-11-14', '2026-11-15');
+
+        $this->assertSame([
+            'total_peserta' => 3,
+            'total_hari_kerja' => 0,
+            'total_hadir' => 0,
+            'terlambat' => 0,
+            'izin' => 0,
+            'tidak_hadir' => 0,
+            'hadir_hari_libur' => 1,
+        ], $report['summary']);
+        $this->assertSame(['wfo' => 1, 'wfh' => 0, 'dinas' => 0, 'izin' => 0, 'tidak_hadir' => 0], $report['chart']);
+        $this->assertConsistent($report);
+    }
+
+    public function test_holidays_without_attendance_leave_the_chart_empty(): void
+    {
+        // Divisi B (Citra) has no record on the two holidays.
+        $report = app(AttendanceReportService::class)->build(
+            Carbon::parse('2026-11-10'),
+            Carbon::parse('2026-11-11'),
+            null,
+            Division::where('name', 'Divisi B')->value('id'),
+        );
+
+        $this->assertCount(2, $report['rows']);
+        $this->assertSame('Tidak Absen', $this->row($report, 'Citra', '2026-11-10')['jenis_absen']);
+        $this->assertSame(0, $report['summary']['total_hari_kerja']);
+        $this->assertSame(0, $report['summary']['hadir_hari_libur']);
+        $this->assertSame(0, array_sum($report['chart']));
         $this->assertConsistent($report);
     }
 
@@ -261,7 +345,9 @@ class AttendanceReportCalculationTest extends TestCase
             $this->assertNotEmpty($report['rows'], "{$from}–{$to}");
             $this->assertSame(0, $report['summary']['total_hari_kerja'], "{$from}–{$to}");
             $this->assertSame(0, $report['summary']['total_hadir'] + $report['summary']['terlambat'] + $report['summary']['izin'] + $report['summary']['tidak_hadir']);
-            $this->assertSame(0, array_sum($report['chart']));
+            // Only holiday attendance can reach the chart: no Izin, no Tidak Hadir.
+            $this->assertSame(0, $report['chart']['izin'] + $report['chart']['tidak_hadir']);
+            $this->assertConsistent($report);
         }
 
         $this->assertSame('WFO', $this->row($this->report('2026-11-14', '2026-11-15'), 'Andi', '2026-11-14')['jenis_absen']);
@@ -285,6 +371,7 @@ class AttendanceReportCalculationTest extends TestCase
             'terlambat' => 1,
             'izin' => 0,
             'tidak_hadir' => 7,
+            'hadir_hari_libur' => 0,
         ], $report['summary']);
         $this->assertConsistent($report);
     }
@@ -299,7 +386,9 @@ class AttendanceReportCalculationTest extends TestCase
             ->assertInertia(fn (Assert $page) => $page
                 ->where('report.summary.total_hari_kerja', 44)
                 ->where('report.summary.total_hadir', 5)
-                ->where('report.chart.tidak_hadir', 38));
+                ->where('report.chart.tidak_hadir', 38)
+                ->where('report.chart.wfo', 6)
+                ->where('report.summary.hadir_hari_libur', 3));
 
         // Supervisors only see their division (Andi + Budi): 18 + 8 working days.
         $supervisor = User::factory()->create(['role' => 'supervisor', 'division_id' => $this->divisionA->id, 'email' => 'mentor@example.test']);
