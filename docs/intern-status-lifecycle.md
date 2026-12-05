@@ -132,3 +132,40 @@ For each row, decide before the deployment:
 Do not run bulk updates; each record must be reviewed individually. Existing
 mobile sessions follow [AURA Mobile sessions](#aura-mobile-sessions): setting
 the end date to the last internship day ends the session five days later.
+
+## Open issue: leave requests of archived interns
+
+Recorded in December 2026 for a separate investigation; nothing has been
+changed yet. Found by reading the code, not yet reproduced:
+
+The leave pages and the leave request PDF reach the intern through the user's
+intern profile (`User::intern()`), which leaves archived interns out. For a
+leave request of an archived intern:
+
+- the list and the detail page show "-" for NIM, program and division, and the
+  PDF shows "-" for NIM, Program Magang and Divisi;
+- searching by NIM and the administrator's division filter no longer find the
+  request (searching by name or request number still does);
+- a Mentor no longer sees it in the list and gets `403` on the detail page and
+  the PDF;
+- a request still pending when the intern is archived can no longer be
+  approved or rejected (only Mentors decide, and their division check fails).
+
+Administrators can still open the request and its PDF. The Mentor division
+restriction relies on the same link, so a fix must first decide whether Mentors
+should see the leave requests of archived interns, and then be verified
+against the division access rules in `Admin\LeaveRequestController` (`index`,
+`show`, approve/reject) and `LeaveRequestPdfController`.
+
+Restoring the intern brings all of this back: the leave requests themselves are
+never changed by archiving, so a pending request becomes visible and decidable
+again (checked in December 2026).
+
+Internship period check to include in that investigation: approving a leave
+request creates attendance records only for the days inside the intern's
+internship period, and that check runs only when the intern is found through
+`User::intern()` (`syncAttendanceForApprovedLeave`). Today an archived intern's
+request cannot be approved at all, so this never matters. A fix that lets
+Mentors decide on archived interns' requests would have to load the archived
+intern for this check too; otherwise approved leave would create attendance
+outside the internship period.
