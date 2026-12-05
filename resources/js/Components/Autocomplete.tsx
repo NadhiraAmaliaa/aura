@@ -9,6 +9,14 @@ export interface AutocompleteOption {
     institution_type?: InstitutionType;
 }
 
+/** One quick-create row; see AutocompleteProps.createActions. */
+export interface AutocompleteCreateAction {
+    /** Row text for the typed name. */
+    label: (name: string) => string;
+    /** Creates the record and resolves with the new option, or null. */
+    onCreate: (name: string) => Promise<AutocompleteOption | null>;
+}
+
 interface AutocompleteProps {
     id?: string;
     /** The lookup endpoint URL (without query string). */
@@ -33,6 +41,11 @@ interface AutocompleteProps {
     onCreate?: (name: string) => Promise<AutocompleteOption | null>;
     /** Label prefix for the quick-create row (e.g. "Tambah perguruan tinggi"). */
     createLabel?: string;
+    /**
+     * Several quick-create rows instead of onCreate/createLabel (e.g. one per
+     * institution type). Each behaves like the single row.
+     */
+    createActions?: AutocompleteCreateAction[];
 }
 
 /**
@@ -52,12 +65,22 @@ export default function Autocomplete({
     onSelect,
     onCreate,
     createLabel = "Tambah",
+    createActions,
 }: AutocompleteProps) {
     const [query, setQuery] = useState(displayValue);
     const [options, setOptions] = useState<AutocompleteOption[]>([]);
     const [open, setOpen] = useState(false);
     const [loading, setLoading] = useState(false);
-    const [creating, setCreating] = useState(false);
+    // Index of the quick-create row being saved, or null.
+    const [creatingIndex, setCreatingIndex] = useState<number | null>(null);
+    const creating = creatingIndex !== null;
+
+    // The single onCreate/createLabel row is one action among possibly many.
+    const actions: AutocompleteCreateAction[] =
+        createActions ??
+        (onCreate
+            ? [{ label: (name) => `${createLabel} "${name}"`, onCreate }]
+            : []);
     const [highlight, setHighlight] = useState(0);
 
     const containerRef = useRef<HTMLDivElement>(null);
@@ -142,23 +165,25 @@ export default function Autocomplete({
         (option) => option.name.toLowerCase() === trimmedQuery.toLowerCase(),
     );
     const canCreate =
-        Boolean(onCreate) && trimmedQuery !== "" && !hasExactMatch && !loading;
+        actions.length > 0 && trimmedQuery !== "" && !hasExactMatch && !loading;
 
-    const handleCreate = async () => {
-        if (!onCreate || trimmedQuery === "" || creating) {
+    const handleCreate = async (index: number) => {
+        const action = actions[index];
+
+        if (!action || trimmedQuery === "" || creating) {
             return;
         }
 
-        setCreating(true);
+        setCreatingIndex(index);
 
         try {
-            const created = await onCreate(trimmedQuery);
+            const created = await action.onCreate(trimmedQuery);
 
             if (created) {
                 choose(created);
             }
         } finally {
-            setCreating(false);
+            setCreatingIndex(null);
         }
     };
 
@@ -254,28 +279,29 @@ export default function Autocomplete({
                         ))
                     )}
 
-                    {canCreate && (
-                        <li className="border-t border-gray-100">
-                            <button
-                                type="button"
-                                onMouseDown={(e) => {
-                                    e.preventDefault();
-                                    handleCreate();
-                                }}
-                                disabled={creating}
-                                className="flex w-full items-center gap-2 px-3 py-2 text-left text-green-700 hover:bg-green-50 disabled:cursor-wait disabled:text-gray-400"
-                            >
-                                <span className="text-base leading-none">
-                                    +
-                                </span>
-                                <span>
-                                    {creating
-                                        ? "Menyimpan..."
-                                        : `${createLabel} "${trimmedQuery}"`}
-                                </span>
-                            </button>
-                        </li>
-                    )}
+                    {canCreate &&
+                        actions.map((action, index) => (
+                            <li key={index} className="border-t border-gray-100">
+                                <button
+                                    type="button"
+                                    onMouseDown={(e) => {
+                                        e.preventDefault();
+                                        handleCreate(index);
+                                    }}
+                                    disabled={creating}
+                                    className="flex w-full items-center gap-2 px-3 py-2 text-left text-green-700 hover:bg-green-50 disabled:cursor-wait disabled:text-gray-400"
+                                >
+                                    <span className="text-base leading-none">
+                                        +
+                                    </span>
+                                    <span>
+                                        {creatingIndex === index
+                                            ? "Menyimpan..."
+                                            : action.label(trimmedQuery)}
+                                    </span>
+                                </button>
+                            </li>
+                        ))}
                 </ul>
             )}
         </div>

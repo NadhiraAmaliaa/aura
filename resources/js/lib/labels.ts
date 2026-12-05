@@ -26,6 +26,24 @@ export const institutionTypeLabels: Record<InstitutionType, string> = {
     sekolah: "Sekolah",
 };
 
+// A participant's identifier and study program are named after their
+// institution's type; without a known type both names are shown.
+export function identifierLabel(type?: InstitutionType | null): string {
+    if (type === "sekolah") {
+        return "NISN";
+    }
+
+    return type === "perguruan_tinggi" ? "NIM" : "NIM/NISN";
+}
+
+export function studyProgramLabel(type?: InstitutionType | null): string {
+    if (type === "sekolah") {
+        return "Jurusan";
+    }
+
+    return type === "perguruan_tinggi" ? "Program Studi" : "Program Studi/Jurusan";
+}
+
 export const dayOfWeekLabels: Record<number, string> = {
     1: "Senin",
     2: "Selasa",

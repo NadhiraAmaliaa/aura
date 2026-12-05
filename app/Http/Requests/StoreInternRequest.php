@@ -2,12 +2,15 @@
 
 namespace App\Http\Requests;
 
+use App\Http\Requests\Concerns\ValidatesInternIdentifier;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Rules\Password;
 
 class StoreInternRequest extends FormRequest
 {
+    use ValidatesInternIdentifier;
+
     /**
      * Determine if the user is authorized to make this request.
      */
@@ -19,9 +22,10 @@ class StoreInternRequest extends FormRequest
     /**
      * Get the validation rules that apply to the request.
      *
-     * The intern login identity is the (university, NIM) pair, so the NIM is
-     * validated for uniqueness within the selected university only. Interns do
-     * not use an email address.
+     * The intern login identity is the (institution, NIM/NISN) pair, so the
+     * identifier is validated for uniqueness within the selected institution
+     * only, with the rules of its type (see ValidatesInternIdentifier).
+     * Interns do not use an email address.
      *
      * @return array<string, \Illuminate\Contracts\Validation\ValidationRule|array<mixed>|string>
      */
@@ -36,19 +40,12 @@ class StoreInternRequest extends FormRequest
                 'required',
                 'integer',
                 Rule::exists('study_programs', 'id')->where(function ($query) {
-                    // The study program must belong to the chosen university.
+                    // The study program must belong to the chosen institution.
                     $query->where('university_id', $this->integer('university_id'));
                 }),
             ],
             'division_id' => ['required', 'integer', 'exists:divisions,id'],
-            'nim' => [
-                'required',
-                'string',
-                'max:50',
-                Rule::unique('interns', 'nim')->where(
-                    fn ($query) => $query->where('university_id', $this->integer('university_id'))
-                ),
-            ],
+            'nim' => $this->identifierRules(),
             // Calendar dates exactly as picked in <input type="date">; anything
             // timezone-qualified would be stored as a different day.
             'start_date' => ['required', 'date_format:Y-m-d'],
@@ -64,8 +61,7 @@ class StoreInternRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'nim.unique' => 'NIM tersebut sudah terdaftar pada universitas yang dipilih.',
-            'study_program_id.exists' => 'Program studi tidak valid untuk universitas yang dipilih.',
+            ...$this->identifierMessages(),
             'start_date.date_format' => 'Format tanggal mulai tidak valid.',
             'end_date.date_format' => 'Format tanggal selesai tidak valid.',
         ];
@@ -80,10 +76,8 @@ class StoreInternRequest extends FormRequest
     {
         return [
             'intern_program_id' => 'program magang',
-            'university_id' => 'universitas',
-            'study_program_id' => 'program studi',
+            ...$this->identifierAttributes(),
             'division_id' => 'divisi',
-            'nim' => 'NIM',
             'phone' => 'nomor telepon',
             'start_date' => 'tanggal mulai',
             'end_date' => 'tanggal selesai',

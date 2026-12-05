@@ -73,6 +73,32 @@ class University extends Model
     }
 
     /**
+     * Whether this institution is a school (Sekolah).
+     */
+    public function isSchool(): bool
+    {
+        return $this->institution_type === self::TYPE_SEKOLAH;
+    }
+
+    /**
+     * The name of an intern's identifier at this institution: the NISN at a
+     * school, the NIM in higher education.
+     */
+    public function identifierLabel(): string
+    {
+        return $this->isSchool() ? 'NISN' : 'NIM';
+    }
+
+    /**
+     * The name of a study program at this institution: Jurusan at a school,
+     * Program Studi in higher education.
+     */
+    public function studyProgramLabel(): string
+    {
+        return $this->isSchool() ? 'Jurusan' : 'Program Studi';
+    }
+
+    /**
      * Whether any intern uses this institution, archived interns included.
      *
      * Its type then can't change: the intern's identifier (NIM or NISN) and

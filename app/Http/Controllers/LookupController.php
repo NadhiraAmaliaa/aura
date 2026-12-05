@@ -97,46 +97,63 @@ class LookupController extends Controller
     }
 
     /**
-     * Quick-create a university directly from the autocomplete flow.
+     * Quick-create a university (education institution) directly from the
+     * autocomplete flow.
      *
-     * Used by the intern form so an administrator can add a missing university
-     * without leaving the page. Returns the created record so the frontend can
+     * Used by the intern form so an administrator can add a missing
+     * institution, as a Perguruan Tinggi or a Sekolah, without leaving the
+     * page. Returns the created record, with its type, so the frontend can
      * select it immediately.
      */
     public function storeUniversity(Request $request): JsonResponse
     {
         $validated = $request->validate([
             'name' => ['required', 'string', 'max:255', Rule::unique('universities', 'name')],
+            'institution_type' => ['required', 'string', Rule::in(University::TYPES)],
         ], [
-            'name.required' => 'Nama perguruan tinggi wajib diisi.',
-            'name.unique' => 'Perguruan tinggi tersebut sudah terdaftar.',
+            'name.required' => 'Nama institusi pendidikan wajib diisi.',
+            'name.unique' => 'Institusi pendidikan tersebut sudah terdaftar.',
+            'institution_type.required' => 'Jenis institusi wajib dipilih.',
+            'institution_type.in' => 'Jenis institusi tidak valid.',
         ]);
 
         $university = University::create([
             'name' => trim($validated['name']),
+            'institution_type' => $validated['institution_type'],
             'is_active' => true,
         ]);
 
         return response()->json([
             'id' => $university->id,
             'name' => $university->name,
+            'institution_type' => $university->institution_type,
         ], 201);
     }
 
     /**
-     * Quick-create a study program under a university from the autocomplete
-     * flow. A study program must always belong to a university.
+     * Quick-create a study program (Program Studi, or Jurusan at a school)
+     * under an institution from the autocomplete flow. It must always belong
+     * to an institution, and its name is unique within that institution, as
+     * on the master data page.
      */
     public function storeStudyProgram(Request $request): JsonResponse
     {
         $validated = $request->validate([
             'university_id' => ['required', 'integer', 'exists:universities,id'],
-            'name' => ['required', 'string', 'max:255'],
+            'name' => [
+                'required',
+                'string',
+                'max:255',
+                Rule::unique('study_programs', 'name')->where(
+                    fn ($query) => $query->where('university_id', $request->integer('university_id'))
+                ),
+            ],
             'level' => ['nullable', 'string', 'max:20'],
         ], [
-            'university_id.required' => 'Perguruan tinggi wajib dipilih terlebih dahulu.',
-            'university_id.exists' => 'Perguruan tinggi tidak valid.',
-            'name.required' => 'Nama program studi wajib diisi.',
+            'university_id.required' => 'Institusi pendidikan wajib dipilih terlebih dahulu.',
+            'university_id.exists' => 'Institusi pendidikan tidak valid.',
+            'name.required' => 'Nama program studi/jurusan wajib diisi.',
+            'name.unique' => 'Program studi/jurusan tersebut sudah terdaftar pada institusi pendidikan ini.',
         ]);
 
         $program = StudyProgram::create([
