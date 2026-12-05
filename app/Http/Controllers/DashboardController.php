@@ -4,17 +4,22 @@ namespace App\Http\Controllers;
 
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Inertia\Inertia;
-use Inertia\Response;
 
 class DashboardController extends Controller
 {
     /**
-     * Show the public landing page.
+     * Send the root URL straight to where the visitor belongs: guests to the
+     * login page, signed-in staff to their dashboard. Non-staff and
+     * deactivated sessions never reach this point; EnsureStaffWebAccess signs
+     * them out to the login page first.
      */
-    public function welcome(): Response
+    public function welcome(Request $request): RedirectResponse
     {
-        return Inertia::render('Welcome');
+        $user = $request->user();
+
+        return $user === null
+            ? redirect()->route('login')
+            : redirect()->route($user->dashboardRoute());
     }
 
     /**

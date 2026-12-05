@@ -70,9 +70,11 @@ class AttendanceReportService
         $locations = AttendanceLocation::active()->get();
 
         $allRows = [];
+        $hasWorkingDay = false;
 
         foreach ($this->dateRange($start, $end) as $day) {
             $isWorkingDay = ! Attendance::isNonWorkingDay($day);
+            $hasWorkingDay = $hasWorkingDay || $isWorkingDay;
             $dayLabel = WorkingHour::dayLabels()[$day->dayOfWeekIso] ?? '';
             $checkInSchedule = WorkingHour::startTimeFor($day);
             $checkOutSchedule = WorkingHour::endTimeFor($day);
@@ -113,6 +115,10 @@ class AttendanceReportService
         return [
             'start_date' => $start->toDateString(),
             'end_date' => $end->toDateString(),
+            // Every date in the range is a non-working day (calendar only,
+            // regardless of who is interning). The page uses it to explain an
+            // empty chart; no figure depends on it.
+            'only_non_working_days' => ! $hasWorkingDay,
             'summary' => $this->summarize($allRows),
             'chart' => $this->chart($allRows),
             'rows' => $allRows,
@@ -524,6 +530,10 @@ class AttendanceReportService
      * for the card percentages; Total Hadir, Izin/Sakit and Tidak Hadir split it
      * without overlap, and Terlambat is a subset of Total Hadir.
      *
+     * `hadir_hari_libur` is not a card and not part of any percentage: it is
+     * the attendance on non-working days that the chart adds on top of the
+     * working days.
+     *
      * @param  array<int, array<string, mixed>>  $rows
      * @return array<string, int>
      */
@@ -541,12 +551,21 @@ class AttendanceReportService
             'terlambat' => count(array_filter($workingRows, fn (array $row): bool => $row['is_late'] === true)),
             'izin' => $this->countCategories($workingRows, [self::CATEGORY_IZIN, self::CATEGORY_SAKIT]),
             'tidak_hadir' => $this->countCategories($workingRows, [self::CATEGORY_TIDAK_ABSEN, self::CATEGORY_ALPHA]),
+            'hadir_hari_libur' => $this->countCategories(
+                $this->nonWorkingDayRows($rows),
+                [self::CATEGORY_WFO, self::CATEGORY_WFH, self::CATEGORY_DINAS]
+            ),
         ];
     }
 
     /**
-     * Aggregate the chart distribution with the same working-day rule as the
-     * summary, so the slices add up to `total_hari_kerja`.
+     * Aggregate the chart distribution.
+     *
+     * WFO, WFH and Dinas count actual attendance on every day, including
+     * non-working days. Izin and Tidak Hadir count working days only, like the
+     * summary: nobody is absent on a holiday, and leave spanning a weekend is
+     * not counted. The slices therefore add up to `total_hari_kerja` plus
+     * `hadir_hari_libur`, and the cards are unaffected.
      *
      * @param  array<int, array<string, mixed>>  $rows
      * @return array<string, int>
@@ -556,9 +575,9 @@ class AttendanceReportService
         $workingRows = $this->workingDayRows($rows);
 
         return [
-            'wfo' => $this->countCategories($workingRows, [self::CATEGORY_WFO]),
-            'wfh' => $this->countCategories($workingRows, [self::CATEGORY_WFH]),
-            'dinas' => $this->countCategories($workingRows, [self::CATEGORY_DINAS]),
+            'wfo' => $this->countCategories($rows, [self::CATEGORY_WFO]),
+            'wfh' => $this->countCategories($rows, [self::CATEGORY_WFH]),
+            'dinas' => $this->countCategories($rows, [self::CATEGORY_DINAS]),
             'izin' => $this->countCategories($workingRows, [self::CATEGORY_IZIN, self::CATEGORY_SAKIT]),
             'tidak_hadir' => $this->countCategories($workingRows, [self::CATEGORY_TIDAK_ABSEN, self::CATEGORY_ALPHA]),
         ];
@@ -573,6 +592,18 @@ class AttendanceReportService
     private function workingDayRows(array $rows): array
     {
         return array_values(array_filter($rows, fn (array $row): bool => $row['hari_kerja'] === true));
+    }
+
+    /**
+     * The rows that fall on a non-working day (holiday, collective leave,
+     * weekend or other configured day off).
+     *
+     * @param  array<int, array<string, mixed>>  $rows
+     * @return array<int, array<string, mixed>>
+     */
+    private function nonWorkingDayRows(array $rows): array
+    {
+        return array_values(array_filter($rows, fn (array $row): bool => $row['hari_kerja'] === false));
     }
 
     /**

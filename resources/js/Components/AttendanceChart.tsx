@@ -73,9 +73,14 @@ function pctOf(value: number, total: number) {
 
 export interface AttendanceChartProps {
     chart: AttendanceReportChart;
+    /** Every date in the selected period is a non-working day. */
+    onlyNonWorkingDays?: boolean;
 }
 
-export default function AttendanceChart({ chart }: AttendanceChartProps) {
+export default function AttendanceChart({
+    chart,
+    onlyNonWorkingDays = false,
+}: AttendanceChartProps) {
     const [activeTab, setActiveTab] = useState<ChartType>("pie");
 
     const labels = SERIES.map((s) => s.label);
@@ -96,7 +101,7 @@ export default function AttendanceChart({ chart }: AttendanceChartProps) {
                      </div>
                      <div style="padding-left:18px;line-height:1.8">
                        <span style="font-size:22px;font-weight:800;color:${p.color}">${p.value}</span>
-                       <span style="color:#9ca3af;margin-left:6px;font-size:12px">orang</span><br/>
+                       <br/>
                        <span style="color:#6b7280;font-size:12px">${p.percent}% dari total</span>
                      </div>`,
             },
@@ -190,7 +195,7 @@ export default function AttendanceChart({ chart }: AttendanceChartProps) {
                             </div>
                             <div style="padding-left:18px;line-height:1.8">
                               <span style="font-size:22px;font-weight:800;color:${s.color}">${p.value}</span>
-                              <span style="color:#9ca3af;font-size:12px;margin-left:6px">orang</span><br/>
+                              <br/>
                               <span style="color:#6b7280;font-size:12px">${pc}% dari total</span>
                             </div>`;
                 },
@@ -280,7 +285,7 @@ export default function AttendanceChart({ chart }: AttendanceChartProps) {
                             </div>
                             <div style="padding-left:18px;line-height:1.8">
                               <span style="font-size:22px;font-weight:800;color:${s.color}">${p.value}</span>
-                              <span style="color:#9ca3af;font-size:12px;margin-left:6px">orang</span><br/>
+                              <br/>
                               <span style="color:#6b7280;font-size:12px">${pc}% dari total</span>
                             </div>`;
                 },
@@ -365,7 +370,7 @@ export default function AttendanceChart({ chart }: AttendanceChartProps) {
                             </div>
                             <div style="padding-left:18px;line-height:1.8">
                               <span style="font-size:22px;font-weight:800;color:${s.color}">${p.value}</span>
-                              <span style="color:#9ca3af;font-size:12px;margin-left:6px">orang</span><br/>
+                              <br/>
                               <span style="color:#6b7280;font-size:12px">${pc}% dari total</span>
                             </div>`;
                 },
@@ -509,15 +514,33 @@ export default function AttendanceChart({ chart }: AttendanceChartProps) {
                 </div>
             </div>
 
-            {/* Chart area */}
+            {/* Chart area. A period of only non-working days with no
+                attendance has nothing to plot, whatever the chart type. */}
             <div className="p-4">
-                <ReactECharts
-                    key={activeTab}
-                    option={optionMap[activeTab]()}
-                    style={{ height: 400 }}
-                    opts={{ renderer: "canvas" }}
-                    notMerge
-                />
+                {onlyNonWorkingDays && total === 0 ? (
+                    <div className="flex h-[400px] flex-col items-center justify-center gap-2 px-6 text-center">
+                        <MaterialIcon
+                            name="event_busy"
+                            className="text-on-surface-variant/40"
+                            style={{ fontSize: 40 }}
+                        />
+                        <p className="text-sm font-semibold text-on-surface">
+                            Tidak ada aktivitas kehadiran
+                        </p>
+                        <p className="max-w-sm text-sm text-on-surface-variant">
+                            Tidak terdapat aktivitas absensi pada hari libur
+                            dalam periode yang dipilih.
+                        </p>
+                    </div>
+                ) : (
+                    <ReactECharts
+                        key={activeTab}
+                        option={optionMap[activeTab]()}
+                        style={{ height: 400 }}
+                        opts={{ renderer: "canvas" }}
+                        notMerge
+                    />
+                )}
             </div>
         </div>
     );
