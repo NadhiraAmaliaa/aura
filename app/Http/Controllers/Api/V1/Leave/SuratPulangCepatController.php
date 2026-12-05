@@ -75,9 +75,24 @@ class SuratPulangCepatController extends Controller
             'logos' => $this->embedLogos(),
         ])->setPaper('letter');
 
-        $fileName = 'surat-izin-pulang-'.$identity['nim'].'-'.$earlyLeaveDate->format('Ymd').'.pdf';
+        $fileName = 'surat-izin-pulang-'.$this->fileNamePart($identity['nim']).'-'.$earlyLeaveDate->format('Ymd').'.pdf';
 
         return $pdf->stream($fileName);
+    }
+
+    /**
+     * The identifier as it may appear in the PDF file name.
+     *
+     * Identifiers are free text (for example "21/473857/PA/20504"), but the
+     * Content-Disposition header refuses "/" and "\" in a file name. Every run
+     * of characters other than ASCII letters and digits becomes one "-"; the
+     * identifier itself, in the database and in the letter, is unchanged.
+     */
+    private function fileNamePart(string $identifier): string
+    {
+        $part = trim((string) preg_replace('/[^A-Za-z0-9]+/', '-', $identifier), '-');
+
+        return $part !== '' ? $part : 'peserta';
     }
 
     /**

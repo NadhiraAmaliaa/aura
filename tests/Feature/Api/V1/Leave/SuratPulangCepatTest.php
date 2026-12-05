@@ -8,6 +8,7 @@ use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\View;
+use Illuminate\Testing\TestResponse;
 use Laravel\Sanctum\Sanctum;
 use Tests\TestCase;
 
@@ -154,6 +155,72 @@ class SuratPulangCepatTest extends TestCase
         $this->assertStringNotContainsString('Mentor Nonaktif', $html);
         $this->assertStringNotContainsString('Mentor Divisi Lain', $html);
         $this->assertStringContainsString('.......................................', $html);
+    }
+
+    /**
+     * Generate the letter for an active intern with [$nim] and return the
+     * response with the HTML that was fed to DomPDF.
+     *
+     * @return array{0: TestResponse, 1: string}
+     */
+    private function letterForNim(string $nim): array
+    {
+        $user = User::factory()->create(['role' => 'intern']);
+        Intern::factory()->create([
+            'user_id' => $user->id,
+            'nim' => $nim,
+            'start_date' => '2026-01-01',
+            'end_date' => '2026-12-31',
+        ]);
+
+        $data = null;
+        View::composer('surat-pulang-cepat.pdf', function ($view) use (&$data): void {
+            $data = $view->getData();
+        });
+
+        Sanctum::actingAs($user->fresh());
+
+        $response = $this->post('/api/v1/surat-pulang-cepat/pdf', $this->validPayload());
+
+        $response->assertOk();
+        $this->assertStringContainsString('application/pdf', $response->headers->get('content-type'));
+        $this->assertNotNull($data, 'The letter view was not rendered.');
+
+        return [$response, view('surat-pulang-cepat.pdf', $data)->render()];
+    }
+
+    public function test_letter_downloads_when_the_identifier_has_characters_unfit_for_a_file_name(): void
+    {
+        // The file name only keeps letters and digits from the identifier;
+        // the letter itself shows the identifier exactly as registered.
+        $cases = [
+            '21/473857/PA/20504' => 'surat-izin-pulang-21-473857-PA-20504-20260706.pdf',
+            'A\\B 12%3.x' => 'surat-izin-pulang-A-B-12-3-x-20260706.pdf',
+            '///' => 'surat-izin-pulang-peserta-20260706.pdf',
+        ];
+
+        foreach ($cases as $nim => $fileName) {
+            [$response, $html] = $this->letterForNim($nim);
+
+            $this->assertSame(
+                'inline; filename='.$fileName,
+                $response->headers->get('content-disposition'),
+                "Unexpected file name for NIM {$nim}."
+            );
+            $this->assertStringContainsString('<td>'.e($nim).'</td>', $html);
+            $this->assertSame($nim, Intern::query()->where('nim', $nim)->value('nim'));
+        }
+    }
+
+    public function test_letter_file_name_is_unchanged_for_an_ordinary_identifier(): void
+    {
+        [$response, $html] = $this->letterForNim('0021051100');
+
+        $this->assertSame(
+            'inline; filename=surat-izin-pulang-0021051100-20260706.pdf',
+            $response->headers->get('content-disposition')
+        );
+        $this->assertStringContainsString('<td>0021051100</td>', $html);
     }
 
     public function test_non_intern_cannot_generate_letter(): void
