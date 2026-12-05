@@ -35,6 +35,9 @@ class UserResource extends JsonResource
                 // Prefer the master-data relations; fall back to the legacy
                 // free-text columns retained on the intern record.
                 'university' => $this->intern->universityRef?->name ?? $this->intern->university,
+                // Additive: perguruan_tinggi (NIM, Program Studi) or sekolah
+                // (NISN, Jurusan); null without an institution record.
+                'institution_type' => $this->intern->universityRef?->institution_type,
                 'major' => $this->intern->studyProgram?->name ?? $this->intern->major,
                 'program' => $this->intern->internProgram?->name,
                 'division' => $this->intern->divisionRef?->name ?? $this->intern->division,

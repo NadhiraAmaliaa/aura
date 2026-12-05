@@ -77,6 +77,48 @@ class ProfileTest extends TestCase
             ->assertJsonPath('data.intern.end_date', '2025-08-15');
     }
 
+    public function test_me_adds_the_institution_type_and_keeps_every_other_field(): void
+    {
+        [$user] = $this->activeInternUser();
+        Sanctum::actingAs($user);
+
+        $data = $this->getJson('/api/v1/auth/me')->assertOk()->json('data');
+
+        $this->assertSame(['id', 'name', 'email', 'avatar_url', 'role', 'is_active', 'intern'], array_keys($data));
+        $this->assertSame([
+            'id', 'nim', 'phone', 'status', 'university', 'institution_type', 'major',
+            'program', 'division', 'start_date', 'end_date', 'division_id',
+        ], array_keys($data['intern']));
+        $this->assertSame(University::TYPE_PERGURUAN_TINGGI, $data['intern']['institution_type']);
+    }
+
+    public function test_a_school_students_profile_and_login_report_the_institution_type(): void
+    {
+        $school = University::factory()->school()->create(['name' => 'SMK Negeri Profil']);
+        $user = User::factory()->create(['role' => 'intern', 'nik' => null]);
+        Intern::factory()->create([
+            'user_id' => $user->id,
+            'university_id' => $school->id,
+            'study_program_id' => StudyProgram::factory()->create(['university_id' => $school->id, 'name' => 'Akuntansi'])->id,
+            'nim' => '0012345678',
+            'start_date' => now()->subDay()->toDateString(),
+            'end_date' => now()->addMonth()->toDateString(),
+        ]);
+
+        $this->postJson('/api/v1/auth/login', ['university_id' => $school->id, 'nim' => '0012345678', 'password' => 'password'])
+            ->assertOk()
+            ->assertJsonPath('user.intern.nim', '0012345678')
+            ->assertJsonPath('user.intern.university', 'SMK Negeri Profil')
+            ->assertJsonPath('user.intern.institution_type', University::TYPE_SEKOLAH)
+            ->assertJsonPath('user.intern.major', 'Akuntansi');
+
+        Sanctum::actingAs($user->fresh());
+
+        $this->getJson('/api/v1/auth/me')
+            ->assertOk()
+            ->assertJsonPath('data.intern.institution_type', University::TYPE_SEKOLAH);
+    }
+
     public function test_me_falls_back_to_legacy_free_text_columns(): void
     {
         $user = User::factory()->create(['role' => 'intern', 'nik' => null]);
@@ -94,6 +136,7 @@ class ProfileTest extends TestCase
         $this->getJson('/api/v1/auth/me')
             ->assertOk()
             ->assertJsonPath('data.intern.university', 'Kampus Lama')
+            ->assertJsonPath('data.intern.institution_type', null)
             ->assertJsonPath('data.intern.major', 'Teknik Lama')
             ->assertJsonPath('data.intern.division', 'Divisi Lama');
     }
