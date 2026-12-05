@@ -300,13 +300,6 @@ export default function Login({ status }: { status?: string }) {
                                     )}
                                 </button>
                             </form>
-
-                            <p className="aura-login__footer">
-                                <span>
-                                    Belum memiliki akun?{" "}
-                                    <a href="#">Hubungi Admin</a>
-                                </span>
-                            </p>
                         </section>
                     </div>
                 </div>

@@ -227,39 +227,6 @@
     height: 26px;
 }
 
-.aura-login__footer {
-    display: flex;
-    align-items: center;
-    gap: 14px;
-    margin-top: 27px;
-    font-size: 16px;
-    font-style: italic;
-    color: #5b6472;
-}
-
-.aura-login__footer::before,
-.aura-login__footer::after {
-    content: "";
-    flex: 1;
-    height: 1px;
-    background: #dde0e4;
-}
-
-.aura-login__footer a {
-    font-style: normal;
-    font-weight: 500;
-    color: var(--link);
-    text-decoration: none;
-}
-
-.aura-login__footer a:hover {
-    text-decoration: underline;
-}
-
-.aura-login__footer span {
-    white-space: nowrap;
-}
-
 /* Desktop: full-viewport composition scaled from the 1438x783 reference */
 @media (min-width: 1024px) and (min-aspect-ratio: 5/4) {
     .aura-login__card {
@@ -508,12 +475,6 @@
         right: calc(28 * var(--px));
         width: calc(26 * var(--px));
         height: calc(26 * var(--px));
-    }
-
-    .aura-login__footer {
-        gap: calc(14 * var(--px));
-        margin-top: calc(27 * var(--px));
-        font-size: calc(16 * var(--px));
     }
 }
 
