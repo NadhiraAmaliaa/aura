@@ -2,6 +2,7 @@
 
 namespace App\Console\Commands;
 
+use App\Models\Intern;
 use App\Models\StudyProgram;
 use App\Models\University;
 use Illuminate\Console\Command;
@@ -17,7 +18,7 @@ class ImportEducationData extends Command
     protected $signature = 'data:import-education
         {--universities=database/data/perguruan-tinggi.csv : Path to the universities CSV}
         {--study-programs=database/data/program-studi.csv : Path to the study programs CSV}
-        {--fresh : Remove existing universities and study programs before importing}';
+        {--fresh : Remove existing universities and study programs before importing (refused while any intern exists, archived interns included)}';
 
     /**
      * The console command description.
@@ -47,6 +48,20 @@ class ImportEducationData extends Command
         }
 
         if ($this->option('fresh')) {
+            // Deleting the universities and study programs would clear the
+            // university and study program of every intern using them
+            // (nullOnDelete), archived interns included, so --fresh only runs
+            // on a database without interns. Nothing is deleted or imported.
+            $interns = Intern::withTrashed()->count();
+
+            if ($interns > 0) {
+                $this->error("Refusing to run with --fresh: {$interns} intern record(s) exist, archived interns included. "
+                    .'Removing all universities and study programs would clear their university and study program. '
+                    .'Run the import without --fresh to add only the missing records.');
+
+                return self::FAILURE;
+            }
+
             $this->warn('Removing existing master data (study programs, universities)...');
             // Order matters: study programs reference universities.
             StudyProgram::query()->delete();

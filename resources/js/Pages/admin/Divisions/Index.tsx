@@ -1,4 +1,5 @@
 import ActionButton from "@/Components/admin/ActionButton";
+import ArchivedCount from "@/Components/admin/ArchivedCount";
 import ConfirmDeleteDialog from "@/Components/admin/ConfirmDeleteDialog";
 import DataTable, { Column } from "@/Components/admin/DataTable";
 import PageHeader from "@/Components/admin/PageHeader";
@@ -14,7 +15,13 @@ import { Head } from "@inertiajs/react";
 import { useState } from "react";
 import DivisionFormDialog from "./Partials/DivisionFormDialog";
 
-type DivisionRow = Division & { interns_count: number };
+// interns_count (the Peserta number) leaves archived interns out;
+// all_interns_count includes them, decides whether the division can be
+// deleted and gives the "N diarsipkan" line under the number.
+type DivisionRow = Division & {
+    interns_count: number;
+    all_interns_count: number;
+};
 
 export default function Index({ divisions }: { divisions: DivisionRow[] }) {
     const [formOpen, setFormOpen] = useState(false);
@@ -66,7 +73,10 @@ export default function Index({ divisions }: { divisions: DivisionRow[] }) {
             header: "Peserta",
             align: "center",
             cell: (division) => (
-                <span className="font-medium">{division.interns_count}</span>
+                <>
+                    <span className="font-medium">{division.interns_count}</span>
+                    <ArchivedCount counts={division} />
+                </>
             ),
         },
         {
@@ -84,7 +94,7 @@ export default function Index({ divisions }: { divisions: DivisionRow[] }) {
                         icon="delete"
                         label="Hapus divisi"
                         tone="delete"
-                        disabled={division.interns_count > 0}
+                        disabled={division.all_interns_count > 0}
                         onClick={() => openDelete(division)}
                     />
                 </RowActions>

@@ -19,6 +19,9 @@ class UniversityController extends Controller
      * The dataset contains thousands of records, so the list is never loaded
      * in full: results are filtered by a search term and paginated. An empty
      * search still paginates (ordered by name) but the UI is search-first.
+     *
+     * interns_count (shown) leaves archived interns out; all_interns_count
+     * includes them and only decides whether the university can be deleted.
      */
     public function index(Request $request): Response
     {
@@ -27,6 +30,7 @@ class UniversityController extends Controller
 
         $universities = University::query()
             ->withCount(['interns', 'studyPrograms'])
+            ->withCount(['interns as all_interns_count' => fn ($query) => $query->withTrashed()])
             ->when($search !== '', fn ($query) => $query->search($search))
             ->when($status === 'active', fn ($query) => $query->where('is_active', true))
             ->when($status === 'inactive', fn ($query) => $query->where('is_active', false))
@@ -90,11 +94,12 @@ class UniversityController extends Controller
      *
      * A university that is still referenced by interns or study programs is
      * never hard-deleted so historical data stays intact; it should be
-     * deactivated instead.
+     * deactivated instead. Archived interns count too: deleting would clear
+     * their university (nullOnDelete).
      */
     public function destroy(University $university): RedirectResponse
     {
-        if ($university->interns()->exists() || $university->studyPrograms()->exists()) {
+        if ($university->interns()->withTrashed()->exists() || $university->studyPrograms()->exists()) {
             return redirect()
                 ->route('admin.universities.index')
                 ->with('error', 'Perguruan tinggi tidak dapat dihapus karena masih digunakan. Nonaktifkan saja agar data lama tetap aman.');

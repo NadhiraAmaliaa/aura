@@ -1,4 +1,5 @@
 import ActionButton from "@/Components/admin/ActionButton";
+import ArchivedCount from "@/Components/admin/ArchivedCount";
 import ConfirmDeleteDialog from "@/Components/admin/ConfirmDeleteDialog";
 import DataTable, { Column } from "@/Components/admin/DataTable";
 import PageHeader from "@/Components/admin/PageHeader";
@@ -13,7 +14,13 @@ import { Head } from "@inertiajs/react";
 import { useState } from "react";
 import InternProgramFormDialog from "./Partials/InternProgramFormDialog";
 
-type ProgramRow = InternProgram & { interns_count: number };
+// interns_count (the Peserta number) leaves archived interns out;
+// all_interns_count includes them, decides whether the program can be
+// deleted and gives the "N diarsipkan" line under the number.
+type ProgramRow = InternProgram & {
+    interns_count: number;
+    all_interns_count: number;
+};
 
 export default function Index({ programs }: { programs: ProgramRow[] }) {
     const [formOpen, setFormOpen] = useState(false);
@@ -65,7 +72,10 @@ export default function Index({ programs }: { programs: ProgramRow[] }) {
             header: "Peserta",
             align: "center",
             cell: (program) => (
-                <span className="font-medium">{program.interns_count}</span>
+                <>
+                    <span className="font-medium">{program.interns_count}</span>
+                    <ArchivedCount counts={program} />
+                </>
             ),
         },
         {
@@ -83,7 +93,7 @@ export default function Index({ programs }: { programs: ProgramRow[] }) {
                         icon="delete"
                         label="Hapus program"
                         tone="delete"
-                        disabled={program.interns_count > 0}
+                        disabled={program.all_interns_count > 0}
                         onClick={() => openDelete(program)}
                     />
                 </RowActions>

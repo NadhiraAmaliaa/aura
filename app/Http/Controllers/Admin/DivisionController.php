@@ -15,11 +15,15 @@ class DivisionController extends Controller
 {
     /**
      * Display a listing of the divisions.
+     *
+     * interns_count (shown) leaves archived interns out; all_interns_count
+     * includes them and only decides whether the division can be deleted.
      */
     public function index(): Response
     {
         $divisions = Division::query()
             ->withCount('interns')
+            ->withCount(['interns as all_interns_count' => fn ($query) => $query->withTrashed()])
             ->orderBy('name')
             ->get();
 
@@ -74,11 +78,12 @@ class DivisionController extends Controller
      * Remove the specified division from storage.
      *
      * Divisions that still have interns assigned cannot be deleted so
-     * historical data stays intact; deactivate them instead.
+     * historical data stays intact; deactivate them instead. Archived interns
+     * count too: deleting would clear their division (nullOnDelete).
      */
     public function destroy(Division $division): RedirectResponse
     {
-        if ($division->interns()->exists()) {
+        if ($division->interns()->withTrashed()->exists()) {
             return redirect()
                 ->route('admin.divisions.index')
                 ->with('error', 'Divisi tidak dapat dihapus karena masih memiliki peserta. Nonaktifkan divisi jika tidak digunakan lagi.');
