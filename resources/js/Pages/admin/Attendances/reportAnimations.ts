@@ -19,9 +19,12 @@ export const animationStyles = `
         }
     }
 
+    /* Grows the bar from empty to its inline width. No !important here or
+       on the class below: it would beat the inline width and keep every bar
+       empty. */
     @keyframes progressBarFill {
         from {
-            width: 0% !important;
+            width: 0%;
         }
     }
 
@@ -41,7 +44,6 @@ export const animationStyles = `
     }
 
     .progress-bar-fill {
-        animation: progressBarFill 1s ease-out 0.3s forwards;
-        width: 0% !important;
+        animation: progressBarFill 1s ease-out 0.3s both;
     }
 `;
