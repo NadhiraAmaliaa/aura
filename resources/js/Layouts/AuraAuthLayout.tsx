@@ -104,7 +104,7 @@ export default function AuraAuthLayout({
                                 className="aura-login__logo aura-login__logo--compact"
                             />
                             <p className="aura-login__tagline">
-                                Sistem Absensi &amp; Perizinan Magang
+                                Attendance &amp; Unified Records Application
                             </p>
 
                             {children}

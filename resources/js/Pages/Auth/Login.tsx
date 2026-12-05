@@ -116,7 +116,7 @@ export default function Login({ status }: { status?: string }) {
                                 className="aura-login__logo"
                             />
                             <p className="aura-login__tagline">
-                                Sistem Absensi &amp; Perizinan Magang
+                                Attendance &amp; Unified Records Application
                             </p>
 
                             {status && (
@@ -147,8 +147,8 @@ export default function Login({ status }: { status?: string }) {
                                             name="nik"
                                             value={data.nik}
                                             className="aura-login__input"
-                                            placeholder="Nomor Identitas"
-                                            aria-label="Nomor Identitas"
+                                            placeholder="Username (NIK)"
+                                            aria-label="Username (NIK)"
                                             autoComplete="username"
                                             autoFocus
                                             onChange={(e) =>
