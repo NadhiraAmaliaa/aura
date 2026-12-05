@@ -14,9 +14,9 @@ use Tests\TestCase;
  * Perguruan Tinggi or a Sekolah, a study program or major is unique within its
  * institution, and the division quick-create is unchanged.
  *
- * These are web routes, and bootstrap/app.php renders JSON errors for api/*
- * only, so a refused quick-create answers with the usual validation redirect
- * (errors in the session) rather than a 422; nothing is created either way.
+ * A refused quick-create answers with a JSON 422 (message + errors) that the
+ * autocomplete shows; other web routes keep the validation redirect, and the
+ * authentication and role checks are unchanged.
  */
 class InternQuickCreateTest extends TestCase
 {
@@ -55,15 +55,21 @@ class InternQuickCreateTest extends TestCase
 
         $this->actingAs($this->admin)
             ->postJson(route('admin.lookup.universities.store'), ['name' => 'SMK Baru'])
-            ->assertSessionHasErrors(['institution_type' => 'Jenis institusi wajib dipilih.']);
+            ->assertUnprocessable()
+            ->assertExactJson([
+                'message' => 'Jenis institusi wajib dipilih.',
+                'errors' => ['institution_type' => ['Jenis institusi wajib dipilih.']],
+            ]);
 
         $this->actingAs($this->admin)
             ->postJson(route('admin.lookup.universities.store'), ['name' => 'SMK Baru', 'institution_type' => 'smk'])
-            ->assertSessionHasErrors(['institution_type' => 'Jenis institusi tidak valid.']);
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors(['institution_type' => 'Jenis institusi tidak valid.']);
 
         $this->actingAs($this->admin)
             ->postJson(route('admin.lookup.universities.store'), ['name' => 'SMK Ada', 'institution_type' => University::TYPE_PERGURUAN_TINGGI])
-            ->assertSessionHasErrors(['name' => 'Institusi pendidikan tersebut sudah terdaftar.']);
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors(['name' => 'Institusi pendidikan tersebut sudah terdaftar.']);
 
         $this->assertFalse(University::query()->where('name', 'SMK Baru')->exists());
         $this->assertSame(University::TYPE_SEKOLAH, University::query()->where('name', 'SMK Ada')->value('institution_type'));
@@ -79,7 +85,8 @@ class InternQuickCreateTest extends TestCase
 
         $this->actingAs($this->admin)
             ->postJson(route('admin.lookup.study-programs.store'), ['university_id' => $school->id, 'name' => 'Tata Boga'])
-            ->assertSessionHasErrors(['name' => 'Program studi/jurusan tersebut sudah terdaftar pada institusi pendidikan ini.']);
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors(['name' => 'Program studi/jurusan tersebut sudah terdaftar pada institusi pendidikan ini.']);
 
         $response = $this->actingAs($this->admin)
             ->postJson(route('admin.lookup.study-programs.store'), ['university_id' => $otherSchool->id, 'name' => 'Tata Boga', 'level' => 'SMK'])
@@ -91,7 +98,8 @@ class InternQuickCreateTest extends TestCase
 
         $this->actingAs($this->admin)
             ->postJson(route('admin.lookup.study-programs.store'), ['name' => 'Tata Busana'])
-            ->assertSessionHasErrors(['university_id' => 'Institusi pendidikan wajib dipilih terlebih dahulu.']);
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors(['university_id' => 'Institusi pendidikan wajib dipilih terlebih dahulu.']);
 
         $this->assertFalse(StudyProgram::query()->where('name', 'Tata Busana')->exists());
     }
@@ -107,9 +115,39 @@ class InternQuickCreateTest extends TestCase
 
         $this->actingAs($this->admin)
             ->postJson(route('admin.lookup.divisions.store'), ['name' => 'Divisi Cepat'])
-            ->assertSessionHasErrors(['name' => 'Divisi tersebut sudah terdaftar.']);
+            ->assertUnprocessable()
+            ->assertExactJson([
+                'message' => 'Divisi tersebut sudah terdaftar.',
+                'errors' => ['name' => ['Divisi tersebut sudah terdaftar.']],
+            ]);
 
         $this->assertSame(1, Division::query()->where('name', 'Divisi Cepat')->count());
+    }
+
+    public function test_authentication_and_roles_and_other_web_errors_are_unchanged(): void
+    {
+        // Signed out: still sent to the login page, nothing created.
+        $this->postJson(route('admin.lookup.divisions.store'), ['name' => 'Divisi Tamu'])
+            ->assertRedirect(route('login'));
+        $this->assertFalse(Division::query()->where('name', 'Divisi Tamu')->exists());
+
+        // A Mentor still gets the role refusal, even with invalid input.
+        $mentor = User::factory()->create(['role' => 'supervisor', 'division_id' => Division::factory()->create()->id]);
+        $this->actingAs($mentor)
+            ->postJson(route('admin.lookup.divisions.store'), ['name' => ''])
+            ->assertForbidden();
+
+        // Other web forms keep the validation redirect.
+        $this->actingAs($this->admin)
+            ->from(route('admin.universities.index'))
+            ->post(route('admin.universities.store'), ['name' => ''])
+            ->assertRedirect(route('admin.universities.index'))
+            ->assertSessionHasErrors(['name', 'institution_type']);
+
+        // And the mobile API keeps its JSON errors.
+        $this->postJson('/api/v1/auth/login', [])
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors(['university_id', 'nim', 'password']);
     }
 
     public function test_mentors_cannot_quick_create_institutions(): void

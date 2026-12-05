@@ -5,8 +5,10 @@ namespace App\Http\Controllers;
 use App\Models\Division;
 use App\Models\StudyProgram;
 use App\Models\University;
+use Illuminate\Http\Exceptions\HttpResponseException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rule;
 
 class LookupController extends Controller
@@ -107,7 +109,7 @@ class LookupController extends Controller
      */
     public function storeUniversity(Request $request): JsonResponse
     {
-        $validated = $request->validate([
+        $validated = $this->validateQuickCreate($request, [
             'name' => ['required', 'string', 'max:255', Rule::unique('universities', 'name')],
             'institution_type' => ['required', 'string', Rule::in(University::TYPES)],
         ], [
@@ -138,7 +140,7 @@ class LookupController extends Controller
      */
     public function storeStudyProgram(Request $request): JsonResponse
     {
-        $validated = $request->validate([
+        $validated = $this->validateQuickCreate($request, [
             'university_id' => ['required', 'integer', 'exists:universities,id'],
             'name' => [
                 'required',
@@ -181,7 +183,7 @@ class LookupController extends Controller
      */
     public function storeDivision(Request $request): JsonResponse
     {
-        $validated = $request->validate([
+        $validated = $this->validateQuickCreate($request, [
             'name' => ['required', 'string', 'max:255', Rule::unique('divisions', 'name')],
         ], [
             'name.required' => 'Nama divisi wajib diisi.',
@@ -197,5 +199,33 @@ class LookupController extends Controller
             'id' => $division->id,
             'name' => $division->name,
         ], 201);
+    }
+
+    /**
+     * Validate a quick-create request from an autocomplete.
+     *
+     * The autocomplete posts JSON and shows the first error it gets back, but
+     * a failed validation on a web route normally answers with a redirect
+     * (bootstrap/app.php renders JSON errors for api/* only), which it cannot
+     * read: the record was refused without any message. These endpoints
+     * therefore answer their own validation errors with the usual JSON 422
+     * body; nothing else about their handling changes.
+     *
+     * @param  array<string, mixed>  $rules
+     * @param  array<string, string>  $messages
+     * @return array<string, mixed>
+     */
+    private function validateQuickCreate(Request $request, array $rules, array $messages): array
+    {
+        $validator = Validator::make($request->all(), $rules, $messages);
+
+        if ($validator->fails()) {
+            throw new HttpResponseException(response()->json([
+                'message' => $validator->errors()->first(),
+                'errors' => $validator->errors()->toArray(),
+            ], JsonResponse::HTTP_UNPROCESSABLE_ENTITY));
+        }
+
+        return $validator->validated();
     }
 }
