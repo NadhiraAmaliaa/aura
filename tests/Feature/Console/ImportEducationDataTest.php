@@ -10,9 +10,11 @@ use Illuminate\Testing\PendingCommand;
 use Tests\TestCase;
 
 /**
- * data:import-education --fresh deletes every university and study program
- * before importing, so it is refused while any intern exists (archived
- * interns included); without --fresh the import only adds missing records.
+ * data:import-education --fresh deletes the Perguruan Tinggi institutions and
+ * study programs before importing, so it is refused while any intern exists
+ * (archived interns included); without --fresh the import only adds missing
+ * records. Schools (Sekolah) and their majors are managed by administrators:
+ * the import never deletes, reclassifies or feeds them.
  */
 class ImportEducationDataTest extends TestCase
 {
@@ -98,5 +100,75 @@ class ImportEducationDataTest extends TestCase
         $this->assertSame($universities + 2, University::query()->count());
         $this->assertTrue(StudyProgram::query()->where('name', 'Teknik Informatika')->exists());
         $this->assertModelExists(University::find($intern->university_id));
+    }
+
+    public function test_fresh_import_keeps_schools_and_their_majors(): void
+    {
+        $school = University::factory()->school()->create(['name' => 'SMK Negeri Impor']);
+        $major = StudyProgram::factory()->create(['university_id' => $school->id, 'name' => 'Akuntansi', 'level' => 'SMK']);
+        $old = University::factory()->create(['name' => 'Universitas Lama']);
+        $oldProgram = StudyProgram::factory()->create(['university_id' => $old->id, 'name' => 'Prodi Lama']);
+        // Programs without an institution came from the dataset and are
+        // replaced as before.
+        $orphan = StudyProgram::factory()->create(['university_id' => null, 'name' => 'Prodi Tanpa Institusi']);
+
+        $this->import(['--fresh' => true])->assertSuccessful();
+
+        $this->assertModelExists($school);
+        $this->assertModelExists($major);
+        $this->assertSame(University::TYPE_SEKOLAH, $school->fresh()->institution_type);
+        $this->assertSame($school->id, $major->fresh()->university_id);
+
+        $this->assertModelMissing($old);
+        $this->assertModelMissing($oldProgram);
+        $this->assertModelMissing($orphan);
+
+        $this->assertEqualsCanonicalizing(
+            ['Universitas Fixture Satu', 'Politeknik Fixture Dua'],
+            University::query()->where('institution_type', University::TYPE_PERGURUAN_TINGGI)->pluck('name')->all()
+        );
+        $this->assertSame(3, StudyProgram::query()->count());
+    }
+
+    public function test_fresh_import_is_still_refused_while_a_school_student_exists(): void
+    {
+        $school = University::factory()->school()->create();
+        $student = Intern::factory()->create(['university_id' => $school->id, 'nim' => '0012345678']);
+        $student->delete();
+        $universities = University::query()->count();
+        $studyPrograms = StudyProgram::query()->count();
+
+        $this->import(['--fresh' => true])
+            ->expectsOutputToContain('Refusing to run with --fresh: 1 intern record(s) exist, archived interns included.')
+            ->assertFailed();
+
+        $this->assertNothingChangedFor($student, $universities, $studyPrograms);
+        $this->assertSame(University::TYPE_SEKOLAH, $school->fresh()->institution_type);
+    }
+
+    public function test_a_school_named_like_a_dataset_university_is_never_changed_or_fed(): void
+    {
+        // A school administrators created with the same name as a dataset
+        // university: names are unique, so the dataset row is skipped.
+        $school = University::factory()->school()->create(['name' => 'Universitas Fixture Satu']);
+        $major = StudyProgram::factory()->create(['university_id' => $school->id, 'name' => 'Multimedia', 'level' => 'SMK']);
+
+        foreach ([[], ['--fresh' => true]] as $options) {
+            $this->import($options)->assertSuccessful();
+
+            $kept = $school->fresh();
+            $this->assertSame(University::TYPE_SEKOLAH, $kept->institution_type);
+            $this->assertNull($kept->lldikti);
+            $this->assertSame(['Multimedia'], StudyProgram::query()->where('university_id', $school->id)->pluck('name')->all());
+            $this->assertModelExists($major);
+
+            // The dataset program of that name is kept without an institution.
+            $this->assertTrue(StudyProgram::query()->whereNull('university_id')->where('name', 'Teknik Informatika')->exists());
+
+            // The other dataset university is imported and linked as usual.
+            $politeknik = University::query()->where('name', 'Politeknik Fixture Dua')->sole();
+            $this->assertSame(University::TYPE_PERGURUAN_TINGGI, $politeknik->institution_type);
+            $this->assertSame(['Akuntansi'], StudyProgram::query()->where('university_id', $politeknik->id)->pluck('name')->all());
+        }
     }
 }
