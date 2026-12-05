@@ -12,14 +12,16 @@ import StatusBadge from "@/Components/admin/StatusBadge";
 import TableCard from "@/Components/admin/TableCard";
 import TableFooter from "@/Components/admin/TableFooter";
 import AuthenticatedLayout from "@/Layouts/AuthenticatedLayout";
-import { Paginated, University } from "@/types";
+import { institutionTypeLabels } from "@/lib/labels";
+import { InstitutionType, Paginated, University } from "@/types";
 import { Head, Link, router } from "@inertiajs/react";
 import { useState } from "react";
 import UniversityFormDialog from "./Partials/UniversityFormDialog";
 
 // interns_count (the Peserta number) leaves archived interns out;
 // all_interns_count includes them, decides whether the university can be
-// deleted and gives the "N diarsipkan" line under the number.
+// deleted or its type changed, and gives the "N diarsipkan" line under the
+// number.
 type UniversityRow = University & {
     interns_count: number;
     all_interns_count: number;
@@ -29,6 +31,7 @@ type UniversityRow = University & {
 interface Filters {
     search: string;
     status: string;
+    type: string;
 }
 
 export default function Index({
@@ -40,6 +43,7 @@ export default function Index({
 }) {
     const [search, setSearch] = useState(filters.search ?? "");
     const [status, setStatus] = useState(filters.status ?? "");
+    const [type, setType] = useState(filters.type ?? "");
 
     const [formOpen, setFormOpen] = useState(false);
     const [editing, setEditing] = useState<UniversityRow | null>(null);
@@ -52,6 +56,7 @@ export default function Index({
             {
                 search: next.search ?? search,
                 status: next.status ?? status,
+                type: next.type ?? type,
             },
             { preserveState: true, replace: true },
         );
@@ -85,11 +90,14 @@ export default function Index({
             ),
         },
         {
-            header: "LLDikti",
-            cell: (university) => university.lldikti ?? "-",
+            header: "Jenis Institusi",
+            cell: (university) =>
+                university.institution_type
+                    ? institutionTypeLabels[university.institution_type]
+                    : "-",
         },
         {
-            header: "Prodi",
+            header: "Prodi/Jurusan",
             align: "center",
             cell: (university) => (
                 <Link
@@ -129,13 +137,13 @@ export default function Index({
                 <RowActions>
                     <IconAction
                         icon="edit"
-                        label="Ubah perguruan tinggi"
+                        label="Ubah institusi pendidikan"
                         tone="edit"
                         onClick={() => openEdit(university)}
                     />
                     <IconAction
                         icon="delete"
-                        label="Hapus perguruan tinggi"
+                        label="Hapus institusi pendidikan"
                         tone="delete"
                         disabled={isUsed(university)}
                         onClick={() => openDelete(university)}
@@ -148,12 +156,12 @@ export default function Index({
     return (
         <AuthenticatedLayout
             header={
-                <PageHeader title="Perguruan Tinggi">
+                <PageHeader title="Institusi Pendidikan">
                     <ActionButton label="Tambah" onClick={openCreate} />
                 </PageHeader>
             }
         >
-            <Head title="Perguruan Tinggi" />
+            <Head title="Institusi Pendidikan" />
 
             <FilterCard
                 onSubmit={(event) => {
@@ -170,7 +178,7 @@ export default function Index({
                 }
             >
                 <FilterField
-                    label="Cari nama perguruan tinggi"
+                    label="Cari nama institusi pendidikan"
                     htmlFor="search"
                 >
                     <input
@@ -181,6 +189,29 @@ export default function Index({
                         placeholder="Ketik nama lalu tekan Enter..."
                         className={filterControlClass}
                     />
+                </FilterField>
+
+                <FilterField label="Jenis Institusi" htmlFor="type">
+                    <select
+                        id="type"
+                        value={type}
+                        onChange={(event) => {
+                            setType(event.target.value);
+                            applyFilters({ type: event.target.value });
+                        }}
+                        className={filterControlClass}
+                    >
+                        <option value="">Semua</option>
+                        {(
+                            Object.keys(
+                                institutionTypeLabels,
+                            ) as InstitutionType[]
+                        ).map((value) => (
+                            <option key={value} value={value}>
+                                {institutionTypeLabels[value]}
+                            </option>
+                        ))}
+                    </select>
                 </FilterField>
 
                 <FilterField label="Status" htmlFor="status">
@@ -206,7 +237,7 @@ export default function Index({
                     rows={universities.data}
                     getRowKey={(university) => university.id}
                     emptyIcon="school"
-                    emptyText="Tidak ada perguruan tinggi yang cocok."
+                    emptyText="Tidak ada institusi pendidikan yang cocok."
                 />
 
                 <TableFooter
@@ -226,10 +257,10 @@ export default function Index({
             <ConfirmDeleteDialog
                 open={deleteOpen}
                 onOpenChange={setDeleteOpen}
-                title="Hapus perguruan tinggi ini?"
+                title="Hapus institusi pendidikan ini?"
                 description={
                     <>
-                        Perguruan tinggi{" "}
+                        Institusi pendidikan{" "}
                         <span className="font-semibold text-foreground">
                             {deleting?.name}
                         </span>{" "}

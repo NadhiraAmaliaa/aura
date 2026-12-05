@@ -1,4 +1,9 @@
-import { LeaveStatus, LeaveType, NonWorkingDayType } from "@/types";
+import {
+    InstitutionType,
+    LeaveStatus,
+    LeaveType,
+    NonWorkingDayType,
+} from "@/types";
 
 export const leaveTypeLabels: Record<LeaveType, string> = {
     izin: "Izin",
@@ -14,6 +19,11 @@ export const leaveStatusLabels: Record<LeaveStatus, string> = {
 export const nonWorkingDayTypeLabels: Record<NonWorkingDayType, string> = {
     national_holiday: "Hari Libur Nasional",
     collective_leave: "Cuti Bersama",
+};
+
+export const institutionTypeLabels: Record<InstitutionType, string> = {
+    perguruan_tinggi: "Perguruan Tinggi",
+    sekolah: "Sekolah",
 };
 
 export const dayOfWeekLabels: Record<number, string> = {

@@ -63,11 +63,16 @@ export interface InternProgram {
     description?: string | null;
 }
 
+export type InstitutionType = "perguruan_tinggi" | "sekolah";
+
 export interface University {
     id: number;
     name: string;
+    institution_type?: InstitutionType;
     lldikti?: string | null;
     is_active?: boolean;
+    /** Interns using the institution, archived included (edit page only). */
+    all_interns_count?: number;
 }
 
 export interface StudyProgram {

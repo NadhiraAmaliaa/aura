@@ -13,12 +13,38 @@ class University extends Model
     use HasFactory;
 
     /**
+     * Institution types (Jenis Institusi). The table holds every education
+     * institution: higher education and schools (for example SMK and MAK).
+     */
+    public const TYPE_PERGURUAN_TINGGI = 'perguruan_tinggi';
+
+    public const TYPE_SEKOLAH = 'sekolah';
+
+    /**
+     * @var array<int, string>
+     */
+    public const TYPES = [
+        self::TYPE_PERGURUAN_TINGGI,
+        self::TYPE_SEKOLAH,
+    ];
+
+    /**
+     * The model's default attribute values, matching the column default.
+     *
+     * @var array<string, mixed>
+     */
+    protected $attributes = [
+        'institution_type' => self::TYPE_PERGURUAN_TINGGI,
+    ];
+
+    /**
      * The attributes that are mass assignable.
      *
      * @var array<int, string>
      */
     protected $fillable = [
         'name',
+        'institution_type',
         'lldikti',
         'is_active',
     ];
@@ -44,6 +70,17 @@ class University extends Model
     public function scopeActive(Builder $query): Builder
     {
         return $query->where('is_active', true);
+    }
+
+    /**
+     * Whether any intern uses this institution, archived interns included.
+     *
+     * Its type then can't change: the intern's identifier (NIM or NISN) and
+     * its validation depend on it.
+     */
+    public function isUsedByInterns(): bool
+    {
+        return $this->interns()->withTrashed()->exists();
     }
 
     /**
