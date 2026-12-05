@@ -1,5 +1,6 @@
 import Autocomplete, { AutocompleteOption } from "@/Components/Autocomplete";
 import ActionButton from "@/Components/admin/ActionButton";
+import ArchivedCount from "@/Components/admin/ArchivedCount";
 import ConfirmDeleteDialog from "@/Components/admin/ConfirmDeleteDialog";
 import DataTable, { Column } from "@/Components/admin/DataTable";
 import FilterCard, {
@@ -17,8 +18,12 @@ import { Head, router } from "@inertiajs/react";
 import { useState } from "react";
 import StudyProgramFormDialog from "./Partials/StudyProgramFormDialog";
 
+// interns_count (the Peserta number) leaves archived interns out;
+// all_interns_count includes them, decides whether the study program can be
+// deleted and gives the "N diarsipkan" line under the number.
 type StudyProgramRow = StudyProgram & {
     interns_count: number;
+    all_interns_count: number;
     university?: University | null;
 };
 
@@ -105,7 +110,12 @@ export default function Index({
         {
             header: "Peserta",
             align: "center",
-            cell: (program) => program.interns_count,
+            cell: (program) => (
+                <>
+                    {program.interns_count}
+                    <ArchivedCount counts={program} />
+                </>
+            ),
         },
         {
             header: "Status",
@@ -132,7 +142,7 @@ export default function Index({
                         icon="delete"
                         label="Hapus program studi"
                         tone="delete"
-                        disabled={program.interns_count > 0}
+                        disabled={program.all_interns_count > 0}
                         onClick={() => openDelete(program)}
                     />
                 </RowActions>

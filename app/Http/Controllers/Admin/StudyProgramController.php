@@ -21,6 +21,9 @@ class StudyProgramController extends Controller
      * single page that loads thousands of records. The university filter is
      * driven by the searchable autocomplete, so only the selected university
      * (if any) is sent to the frontend for display.
+     *
+     * interns_count (shown) leaves archived interns out; all_interns_count
+     * includes them and only decides whether the study program can be deleted.
      */
     public function index(Request $request): Response
     {
@@ -33,6 +36,7 @@ class StudyProgramController extends Controller
         $studyPrograms = StudyProgram::query()
             ->with('university:id,name')
             ->withCount('interns')
+            ->withCount(['interns as all_interns_count' => fn ($query) => $query->withTrashed()])
             ->when($search !== '', fn ($query) => $query->search($search))
             ->when($universityId !== null, fn ($query) => $query->where('university_id', $universityId))
             ->when($status === 'active', fn ($query) => $query->where('is_active', true))
@@ -114,11 +118,13 @@ class StudyProgramController extends Controller
      * Remove the specified study program from storage.
      *
      * A study program still referenced by interns is never hard-deleted so
-     * historical data stays intact; it should be deactivated instead.
+     * historical data stays intact; it should be deactivated instead. Archived
+     * interns count too: deleting would clear their study program
+     * (nullOnDelete).
      */
     public function destroy(StudyProgram $studyProgram): RedirectResponse
     {
-        if ($studyProgram->interns()->exists()) {
+        if ($studyProgram->interns()->withTrashed()->exists()) {
             return redirect()
                 ->route('admin.study-programs.index')
                 ->with('error', 'Program studi tidak dapat dihapus karena masih digunakan oleh peserta. Nonaktifkan saja agar data lama tetap aman.');

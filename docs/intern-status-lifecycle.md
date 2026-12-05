@@ -39,11 +39,13 @@ tokens are not affected).
 | Leave requests, early departure letter | yes | yes | no |
 | Archive (soft delete) | no | no | yes |
 
-Archived interns can be restored unchanged. Signing in to AURA Mobile with the
-right password, a completed or archived intern gets the same answer, "Masa
-magang Anda telah berakhir.", and no session. Reporting and the Excel export
-always show each intern for their registered internship period, whether or not
-they are archived; absences follow the normal attendance rules.
+Archived interns can be restored unchanged: the program, division, university
+and study program they use cannot be deleted while they exist, archived or not.
+Signing in to AURA Mobile with the right password, a completed or archived
+intern gets the same answer, "Masa magang Anda telah berakhir.", and no
+session. Reporting and the Excel export always show each intern for their
+registered internship period, whether or not they are archived; absences
+follow the normal attendance rules.
 
 ## AURA Mobile sessions
 

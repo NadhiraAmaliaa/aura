@@ -1,4 +1,5 @@
 import ActionButton from "@/Components/admin/ActionButton";
+import ArchivedCount from "@/Components/admin/ArchivedCount";
 import ConfirmDeleteDialog from "@/Components/admin/ConfirmDeleteDialog";
 import DataTable, { Column } from "@/Components/admin/DataTable";
 import FilterCard, {
@@ -16,8 +17,12 @@ import { Head, Link, router } from "@inertiajs/react";
 import { useState } from "react";
 import UniversityFormDialog from "./Partials/UniversityFormDialog";
 
+// interns_count (the Peserta number) leaves archived interns out;
+// all_interns_count includes them, decides whether the university can be
+// deleted and gives the "N diarsipkan" line under the number.
 type UniversityRow = University & {
     interns_count: number;
+    all_interns_count: number;
     study_programs_count: number;
 };
 
@@ -68,7 +73,7 @@ export default function Index({
     };
 
     const isUsed = (university: UniversityRow) =>
-        university.interns_count > 0 || university.study_programs_count > 0;
+        university.all_interns_count > 0 || university.study_programs_count > 0;
 
     const columns: Column<UniversityRow>[] = [
         {
@@ -100,7 +105,12 @@ export default function Index({
         {
             header: "Peserta",
             align: "center",
-            cell: (university) => university.interns_count,
+            cell: (university) => (
+                <>
+                    {university.interns_count}
+                    <ArchivedCount counts={university} />
+                </>
+            ),
         },
         {
             header: "Status",

@@ -14,11 +14,15 @@ class InternProgramController extends Controller
 {
     /**
      * Display a listing of the intern programs.
+     *
+     * interns_count (shown) leaves archived interns out; all_interns_count
+     * includes them and only decides whether the program can be deleted.
      */
     public function index(): Response
     {
         $programs = InternProgram::query()
             ->withCount('interns')
+            ->withCount(['interns as all_interns_count' => fn ($query) => $query->withTrashed()])
             ->orderBy('name')
             ->get();
 
@@ -73,11 +77,12 @@ class InternProgramController extends Controller
      * Remove the specified intern program from storage.
      *
      * Programs that still have interns assigned cannot be deleted so historical
-     * data stays intact.
+     * data stays intact. Archived interns count too: their rows would be
+     * deleted with the program (interns.intern_program_id cascades).
      */
     public function destroy(InternProgram $internProgram): RedirectResponse
     {
-        if ($internProgram->interns()->exists()) {
+        if ($internProgram->interns()->withTrashed()->exists()) {
             return redirect()
                 ->route('admin.intern-programs.index')
                 ->with('error', 'Program magang tidak dapat dihapus karena masih memiliki peserta.');
