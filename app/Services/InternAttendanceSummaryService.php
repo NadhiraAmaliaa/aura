@@ -10,6 +10,8 @@ use App\Models\User;
 use App\Models\WorkingHour;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Pagination\LengthAwarePaginator as Paginated;
+use Illuminate\Pagination\Paginator;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 
@@ -20,7 +22,8 @@ use Illuminate\Support\Collection;
  *  - the "today" snapshot (working hours, today's record and any approved
  *    leave covering today),
  *  - a monthly recap (present / late / permission / sick / dinas / absent), and
- *  - the paginated history of existing records on working days.
+ *  - the paginated history of existing records on working days, optionally
+ *    with the month's unrecorded elapsed working days (response-only).
  *
  * All attendance business rules (working days, non-working days, late status)
  * live in the models; this service only reads and aggregates them. It performs
@@ -135,15 +138,22 @@ class InternAttendanceSummaryService
     }
 
     /**
-     * Paginate the user's existing attendance records, most recent first.
+     * Paginate the user's attendance history, most recent first.
      *
      * Only records that fall on a working day (same rule as the monthly recap)
-     * are listed; working days without a record are never synthesised. When a
-     * [month] is given the list is limited to that calendar month. Both filters
-     * are applied before pagination so the page totals describe the filtered
-     * set.
+     * are listed. When a [month] is given the list is limited to that calendar
+     * month. Both filters are applied before pagination so the page totals
+     * describe the filtered set.
+     *
+     * By default only existing records are returned. With [includeMissing] and
+     * a [month], the elapsed working days the monthly recap counts as "Tidak
+     * Absen" and that have no record are added as plain dates (Carbon), merged
+     * with the records newest first before pagination. They are response-only:
+     * nothing is written to the database. Without a month the flag is ignored.
+     *
+     * @return LengthAwarePaginator<int, Attendance|Carbon>
      */
-    public function history(User $user, ?Carbon $month, int $perPage): LengthAwarePaginator
+    public function history(User $user, ?Carbon $month, int $perPage, bool $includeMissing = false): LengthAwarePaginator
     {
         $query = Attendance::query()->where('user_id', $user->id);
 
@@ -156,7 +166,106 @@ class InternAttendanceSummaryService
 
         $query->whereNotIn('id', $this->nonWorkingDayRecordIds(clone $query));
 
-        return $query->orderByDesc('attendance_date')->paginate($perPage);
+        if ($month === null || ! $includeMissing) {
+            return $query->orderByDesc('attendance_date')->paginate($perPage);
+        }
+
+        return $this->historyWithMissingDays($user, $month, $query, $perPage);
+    }
+
+    /**
+     * Merge the month's working-day records with its unrecorded elapsed
+     * working days, newest first, and paginate the result in memory.
+     *
+     * A month holds at most 31 entries, so loading it whole is cheap. Records
+     * are unique per user and date, and a missing day is only produced for a
+     * date without a record, so no date appears twice.
+     *
+     * @param  Builder<Attendance>  $records
+     * @return LengthAwarePaginator<int, Attendance|Carbon>
+     */
+    private function historyWithMissingDays(User $user, Carbon $month, Builder $records, int $perPage): LengthAwarePaginator
+    {
+        $start = $month->copy()->startOfMonth();
+        $end = $month->copy()->endOfMonth();
+
+        $existing = $records->orderByDesc('attendance_date')->orderByDesc('id')->get();
+
+        $recordedDates = $existing
+            ->map(fn (Attendance $a): string => $a->attendance_date->toDateString())
+            ->flip();
+
+        /** @var Collection<int, Attendance|Carbon> $items */
+        $items = $existing
+            ->toBase()
+            ->concat($this->unrecordedWorkingDays($user, $start, $end, $recordedDates))
+            ->sortByDesc(fn (Attendance|Carbon $item): string => $item instanceof Attendance
+                ? $item->attendance_date->toDateString()
+                : $item->toDateString())
+            ->values();
+
+        $page = Paginator::resolveCurrentPage();
+
+        return new Paginated(
+            $items->forPage($page, $perPage)->values(),
+            $items->count(),
+            $perPage,
+            $page,
+            ['path' => Paginator::resolveCurrentPath()],
+        );
+    }
+
+    /**
+     * Elapsed working days in the range with no attendance record and no
+     * approved leave, oldest first.
+     *
+     * These are exactly the days the monthly recap counts as "Tidak Absen":
+     * same working-day calendar and registered holidays, same internship
+     * period, same approved-leave rule, and only up to today (today counts
+     * until the intern checks in). Days that already have a record are skipped
+     * because the record itself is listed.
+     *
+     * @param  Collection<string, int>  $recordedDates  date strings with a record
+     * @return Collection<int, Carbon>
+     */
+    private function unrecordedWorkingDays(User $user, Carbon $start, Carbon $end, Collection $recordedDates): Collection
+    {
+        $today = Carbon::today();
+        $last = $end->lessThan($today) ? $end : $today;
+
+        $intern = $user->intern;
+
+        // Upper bounds are padded by a day: these lookups compare plain date
+        // strings, which miss the last day where the driver stores dates as
+        // datetime text (SQLite). Extra entries are harmless; only days inside
+        // the range are checked.
+        $paddedEnd = $end->copy()->addDay();
+        $holidays = $this->holidaySet($start, $paddedEnd);
+        $leaves = $this->approvedLeaves($user->id, $start, $paddedEnd);
+
+        $days = collect();
+
+        for ($day = $start->copy(); $day->lessThanOrEqualTo($last); $day->addDay()) {
+            if (! $this->isWorkingDay($day, $holidays)) {
+                continue;
+            }
+
+            if ($intern !== null && ! $intern->isWithinPeriod($day)) {
+                continue;
+            }
+
+            if ($recordedDates->has($day->toDateString())) {
+                continue;
+            }
+
+            if ($this->leaveCovering($leaves, $day) !== null) {
+                continue;
+            }
+
+            $days->push($day->copy());
+        }
+
+        return $days;
     }
 
     /**
