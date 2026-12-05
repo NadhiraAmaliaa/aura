@@ -285,6 +285,27 @@ class AttendanceReportCalculationTest extends TestCase
         $this->assertConsistent($report);
     }
 
+    public function test_the_report_flags_periods_of_only_non_working_days(): void
+    {
+        // Weekend, registered holidays, and a weekend no internship covers.
+        foreach ([['2026-11-14', '2026-11-15'], ['2026-11-10', '2026-11-11'], ['2026-10-03', '2026-10-04']] as [$from, $to]) {
+            $this->assertTrue($this->report($from, $to)['only_non_working_days'], "{$from}–{$to}");
+        }
+
+        // Any working day in the range clears the flag, with or without interns.
+        foreach ([['2026-11-09', '2026-11-13'], ['2026-11-13', '2026-11-14'], ['2026-11-02', '2026-11-06'], ['2026-10-01', '2026-10-05']] as [$from, $to]) {
+            $this->assertFalse($this->report($from, $to)['only_non_working_days'], "{$from}–{$to}");
+        }
+
+        // The page receives it, and search keeps it.
+        $this->actingAs(User::factory()->create(['role' => 'admin']))
+            ->get(route('admin.attendances.index', ['start_date' => '2026-11-14', 'end_date' => '2026-11-15']))
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page->where('report.only_non_working_days', true));
+        $searched = app(AttendanceReportService::class)->applySearch($this->report('2026-11-14', '2026-11-15'), 'budi');
+        $this->assertTrue($searched['only_non_working_days']);
+    }
+
     public function test_holidays_without_attendance_leave_the_chart_empty(): void
     {
         // Divisi B (Citra) has no record on the two holidays.

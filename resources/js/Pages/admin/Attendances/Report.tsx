@@ -251,7 +251,7 @@ export default function Report({
                 {/* 2. Summary Cards: percentages are shares of the eligible
                     working days (per intern, within the period and their
                     internship). The chart also counts attendance on
-                    non-working days and says so in its caption. */}
+                    non-working days. */}
                 <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-5">
                     <div className="card-fade-in">
                         <SummaryCard
@@ -311,7 +311,7 @@ export default function Report({
                 >
                     <AttendanceChart
                         chart={report.chart}
-                        holidayAttendance={report.summary.hadir_hari_libur}
+                        onlyNonWorkingDays={report.only_non_working_days}
                     />
                 </Suspense>
 

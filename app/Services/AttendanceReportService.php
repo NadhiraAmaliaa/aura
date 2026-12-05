@@ -70,9 +70,11 @@ class AttendanceReportService
         $locations = AttendanceLocation::active()->get();
 
         $allRows = [];
+        $hasWorkingDay = false;
 
         foreach ($this->dateRange($start, $end) as $day) {
             $isWorkingDay = ! Attendance::isNonWorkingDay($day);
+            $hasWorkingDay = $hasWorkingDay || $isWorkingDay;
             $dayLabel = WorkingHour::dayLabels()[$day->dayOfWeekIso] ?? '';
             $checkInSchedule = WorkingHour::startTimeFor($day);
             $checkOutSchedule = WorkingHour::endTimeFor($day);
@@ -113,6 +115,10 @@ class AttendanceReportService
         return [
             'start_date' => $start->toDateString(),
             'end_date' => $end->toDateString(),
+            // Every date in the range is a non-working day (calendar only,
+            // regardless of who is interning). The page uses it to explain an
+            // empty chart; no figure depends on it.
+            'only_non_working_days' => ! $hasWorkingDay,
             'summary' => $this->summarize($allRows),
             'chart' => $this->chart($allRows),
             'rows' => $allRows,
@@ -526,7 +532,7 @@ class AttendanceReportService
      *
      * `hadir_hari_libur` is not a card and not part of any percentage: it is
      * the attendance on non-working days that the chart adds on top of the
-     * working days, reported so the page can explain the difference.
+     * working days.
      *
      * @param  array<int, array<string, mixed>>  $rows
      * @return array<string, int>

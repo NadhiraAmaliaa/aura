@@ -73,13 +73,13 @@ function pctOf(value: number, total: number) {
 
 export interface AttendanceChartProps {
     chart: AttendanceReportChart;
-    /** WFO/WFH/Dinas on non-working days included in the chart's slices. */
-    holidayAttendance?: number;
+    /** Every date in the selected period is a non-working day. */
+    onlyNonWorkingDays?: boolean;
 }
 
 export default function AttendanceChart({
     chart,
-    holidayAttendance = 0,
+    onlyNonWorkingDays = false,
 }: AttendanceChartProps) {
     const [activeTab, setActiveTab] = useState<ChartType>("pie");
 
@@ -514,24 +514,34 @@ export default function AttendanceChart({
                 </div>
             </div>
 
-            {/* Chart area */}
+            {/* Chart area. A period of only non-working days with no
+                attendance has nothing to plot, whatever the chart type. */}
             <div className="p-4">
-                <ReactECharts
-                    key={activeTab}
-                    option={optionMap[activeTab]()}
-                    style={{ height: 400 }}
-                    opts={{ renderer: "canvas" }}
-                    notMerge
-                />
+                {onlyNonWorkingDays && total === 0 ? (
+                    <div className="flex h-[400px] flex-col items-center justify-center gap-2 px-6 text-center">
+                        <MaterialIcon
+                            name="event_busy"
+                            className="text-on-surface-variant/40"
+                            style={{ fontSize: 40 }}
+                        />
+                        <p className="text-sm font-semibold text-on-surface">
+                            Tidak ada aktivitas kehadiran
+                        </p>
+                        <p className="max-w-sm text-sm text-on-surface-variant">
+                            Tidak terdapat aktivitas absensi pada hari libur
+                            dalam periode yang dipilih.
+                        </p>
+                    </div>
+                ) : (
+                    <ReactECharts
+                        key={activeTab}
+                        option={optionMap[activeTab]()}
+                        style={{ height: 400 }}
+                        opts={{ renderer: "canvas" }}
+                        notMerge
+                    />
+                )}
             </div>
-
-            {holidayAttendance > 0 && (
-                <p className="border-t border-outline-variant px-6 py-3 text-xs text-on-surface-variant">
-                    Termasuk {holidayAttendance} kehadiran pada hari libur.
-                    Kartu ringkasan dan persentasenya hanya memperhitungkan
-                    hari kerja.
-                </p>
-            )}
         </div>
     );
 }

@@ -229,6 +229,8 @@ export interface AttendanceReportChart {
 export interface AttendanceReport {
     start_date: string;
     end_date: string;
+    /** Every date in the period is a non-working day (calendar only). */
+    only_non_working_days: boolean;
     summary: AttendanceReportSummary;
     chart: AttendanceReportChart;
     rows: AttendanceReportRow[];
