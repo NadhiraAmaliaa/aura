@@ -8,12 +8,15 @@ use App\Http\Requests\Api\V1\Attendance\CheckInRequest;
 use App\Http\Requests\Api\V1\Attendance\CheckOutRequest;
 use App\Http\Resources\Api\V1\Attendance\AttendanceLocationResource;
 use App\Http\Resources\Api\V1\Attendance\AttendanceResource;
+use App\Http\Resources\Api\V1\Attendance\MissingAttendanceDayResource;
+use App\Models\Attendance;
 use App\Models\AttendanceLocation;
 use App\Services\AttendanceCaptureContext;
 use App\Services\AttendanceService;
 use App\Services\InternAttendanceSummaryService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Resources\Json\JsonResource;
 use Illuminate\Support\Carbon;
 
 /**
@@ -67,6 +70,11 @@ class AttendanceController extends Controller
      * months), an optional `page` query parameter (Laravel's paginator handles
      * it) and a `per_page` value clamped to a sane range. The response wraps
      * the items with a compact pagination block the mobile client can page on.
+     *
+     * With a month and `include_missing=1`, the month's elapsed working days
+     * without a record (today included until check-in) are listed too, as
+     * response-only `not_recorded` items with a null `id`. The flag is opt-in
+     * because older app builds require an `id` on every item.
      */
     public function history(Request $request): JsonResponse
     {
@@ -82,11 +90,19 @@ class AttendanceController extends Controller
 
         $perPage = $this->resolvePerPage($request->query('per_page'));
 
-        $records = $this->summary->history($user, $month, $perPage);
+        // Query string only, like the month; "1" or "true" opts in.
+        $includeMissing = filter_var($request->query('include_missing'), FILTER_VALIDATE_BOOLEAN);
+
+        $records = $this->summary->history($user, $month, $perPage, $includeMissing);
 
         return response()->json([
             'data' => [
-                'items' => AttendanceResource::collection($records->items()),
+                'items' => array_map(
+                    fn (Attendance|Carbon $item): JsonResource => $item instanceof Attendance
+                        ? new AttendanceResource($item)
+                        : new MissingAttendanceDayResource($item),
+                    $records->items(),
+                ),
                 'pagination' => [
                     'current_page' => $records->currentPage(),
                     'per_page' => $records->perPage(),

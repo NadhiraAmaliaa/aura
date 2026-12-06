@@ -5,7 +5,10 @@
         <meta name="viewport" content="width=device-width, initial-scale=1">
         <meta name="csrf-token" content="{{ csrf_token() }}">
 
-        <title inertia>{{ config('app.name', 'Laravel') }}</title>
+        <title inertia>{{ config('app.name', 'AURA') }}</title>
+
+        {{-- asset() keeps the icon under the app's base path (e.g. /aura/public/). --}}
+        <link rel="icon" href="{{ asset('favicon.ico') }}">
 
         <link rel="preconnect" href="https://fonts.bunny.net">
         <link href="https://fonts.bunny.net/css?family=hanken-grotesk:300,400,500,600,700,800|playfair-display:700&display=swap" rel="stylesheet" />
