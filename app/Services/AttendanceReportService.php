@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Models\Attendance;
 use App\Models\AttendanceLocation;
 use App\Models\Intern;
+use App\Models\LateArrivalNotice;
 use App\Models\LeaveRequest;
 use App\Models\WorkingHour;
 use App\Support\Geo;
@@ -67,6 +68,7 @@ class AttendanceReportService
 
         $attendanceMap = $this->attendancesByUserAndDate($allUserIds, $start, $end);
         $leavesByUser = $this->approvedLeavesGroupedByUser($allUserIds, $start, $end);
+        $noticeMap = $this->lateArrivalNoticesByUserAndDate($allUserIds, $start, $end);
         $locations = AttendanceLocation::active()->get();
 
         $allRows = [];
@@ -100,7 +102,8 @@ class AttendanceReportService
                     $isWorkingDay,
                     $checkInSchedule,
                     $checkOutSchedule,
-                    $locations
+                    $locations,
+                    $noticeMap->get($mapKey)
                 );
             }
         }
@@ -149,6 +152,7 @@ class AttendanceReportService
                 mb_strtolower(implode(' ', [
                     $row['nim'], $row['nama'], $row['program'], $row['divisi'],
                     $row['hari'], $row['jenis_absen'], $row['check_in'], $row['check_out'],
+                    $row['keterangan'] ?? '',
                 ])),
                 $needle
             )
@@ -234,6 +238,34 @@ class AttendanceReportService
     }
 
     /**
+     * Batch-fetch Izin Datang Terlambat notices for the range, keyed by
+     * "{user_id}_{date}" (at most one per intern per day).
+     *
+     * The end bound is "before the next day" rather than whereBetween, so a
+     * notice on the last day is also found in SQLite, where date casts are
+     * stored with a time part.
+     *
+     * @param  array<int, int>  $userIds
+     * @return Collection<string, LateArrivalNotice>
+     */
+    private function lateArrivalNoticesByUserAndDate(
+        array $userIds,
+        Carbon $start,
+        Carbon $end
+    ): Collection {
+        if ($userIds === []) {
+            return collect();
+        }
+
+        return LateArrivalNotice::query()
+            ->whereIn('user_id', $userIds)
+            ->where('notice_date', '>=', $start->toDateString())
+            ->where('notice_date', '<', $end->copy()->addDay()->toDateString())
+            ->get()
+            ->keyBy(fn (LateArrivalNotice $n): string => $n->user_id.'_'.$n->notice_date->toDateString());
+    }
+
+    /**
      * Batch-fetch approved leaves that overlap the range, grouped by user_id.
      *
      * @param  array<int, int>  $userIds
@@ -290,6 +322,10 @@ class AttendanceReportService
     /**
      * Build a single report row for an intern on a date.
      *
+     * An Izin Datang Terlambat notice only fills the Keterangan column (and
+     * its detail); it never adds a row or changes the category, lateness or
+     * any summary figure.
+     *
      * @param  Collection<int, AttendanceLocation>  $locations
      * @return array<string, mixed>
      */
@@ -302,7 +338,8 @@ class AttendanceReportService
         bool $isWorkingDay,
         ?string $checkInSchedule,
         ?string $checkOutSchedule,
-        Collection $locations
+        Collection $locations,
+        ?LateArrivalNotice $notice = null
     ): array {
         [$category, $jenisAbsen] = $this->resolveCategory($attendance, $leave);
 
@@ -346,6 +383,16 @@ class AttendanceReportService
             'status_kedatangan' => $this->computeStatusKedatangan($category, $isLate),
             'status_kepulangan' => $this->computeStatusKepulangan($category, $attendance),
             'keterlambatan' => $this->formatKeterlambatan($lateSeconds),
+            'keterangan' => $notice !== null ? LateArrivalNotice::CODE : '',
+            // Detail for the web dialog. Times are preformatted in the app
+            // timezone (Asia/Jakarta) so Inertia does not shift them to UTC.
+            'late_arrival_notice' => $notice === null ? null : [
+                'id' => $notice->id,
+                'reason' => $notice->reason,
+                'submitted_at' => $notice->created_at?->format('d-m-Y H:i:s'),
+                'has_attachment' => $notice->hasAttachment(),
+                'attachment_name' => $notice->attachment_name,
+            ],
         ];
     }
 

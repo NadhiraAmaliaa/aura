@@ -25,7 +25,9 @@ use PhpOffice\PhpSpreadsheet\Cell\DefaultValueBinder;
  *  - Auto-sized columns; col A (No) fixed at width 4
  *
  * The reference's Mood Masuk / Mood Pulang columns are deferred until a mood
- * check-in/out feature exists, so the sheet ends at Keterlambatan (column V).
+ * check-in/out feature exists. Keterangan (column W) is appended after
+ * Keterlambatan so columns A-V keep their positions; it holds codes such as
+ * IDT (Izin Datang Terlambat).
  */
 class AttendanceReportExport extends DefaultValueBinder implements FromArray, WithTitle, ShouldAutoSize, WithEvents, WithCustomValueBinder
 {
@@ -48,7 +50,7 @@ class AttendanceReportExport extends DefaultValueBinder implements FromArray, Wi
         'Check Out Lat', 'Check Out Long',
         'Jam Bekerja', 'Jarak',
         'Status Kedatangan', 'Status Kepulangan',
-        'Keterlambatan',
+        'Keterlambatan', 'Keterangan',
     ];
 
     /**
@@ -94,6 +96,7 @@ class AttendanceReportExport extends DefaultValueBinder implements FromArray, Wi
                 $row['status_kedatangan'] ?: null,
                 $row['status_kepulangan'] ?: null,
                 $row['keterlambatan'],
+                ($row['keterangan'] ?? '') !== '' ? $row['keterangan'] : null,
             ];
         }
 

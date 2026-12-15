@@ -429,7 +429,7 @@ class AttendanceReportCalculationTest extends TestCase
     {
         $sheet = $this->exportSheet(['start_date' => '2026-11-09', 'end_date' => '2026-11-12']);
 
-        $this->assertSame('V', $sheet->getHighestColumn());
+        $this->assertSame('W', $sheet->getHighestColumn());
 
         $byKey = [];
         for ($r = 2; $r <= $sheet->getHighestRow(); $r++) {

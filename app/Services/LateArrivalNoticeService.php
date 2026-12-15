@@ -7,9 +7,11 @@ use App\Models\Attendance;
 use App\Models\LateArrivalNotice;
 use App\Models\LeaveRequest;
 use App\Models\User;
+use App\Notifications\LateArrivalNoticeSubmittedNotification;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
 use Throwable;
 
@@ -57,7 +59,7 @@ class LateArrivalNoticeService
         }
 
         try {
-            return LateArrivalNotice::create([
+            $notice = LateArrivalNotice::create([
                 'user_id' => $user->id,
                 'notice_date' => $today->toDateString(),
                 'reason' => $reason,
@@ -78,6 +80,49 @@ class LateArrivalNoticeService
             $this->deleteStoredFile($path);
 
             throw $e;
+        }
+
+        // The notice is saved; telling the Mentor is best effort only.
+        $this->notifyMentor($notice, Attendance::workStartMoment($now)?->format('H:i'));
+
+        return $notice;
+    }
+
+    /**
+     * E-mail the intern's division Mentor about the notice.
+     *
+     * Reuses the leave request mechanism: the first active supervisor with an
+     * email in the intern's division, notified on the mail channel. Any
+     * failure is logged and swallowed, so the submission never fails because
+     * of mail.
+     */
+    private function notifyMentor(LateArrivalNotice $notice, ?string $startTime): void
+    {
+        try {
+            $notice->loadMissing('user.intern.divisionRef');
+
+            $divisionId = $notice->user?->intern?->division_id;
+
+            if (! $divisionId) {
+                return;
+            }
+
+            $mentor = User::where('role', 'supervisor')
+                ->where('division_id', $divisionId)
+                ->whereNotNull('email')
+                ->where('is_active', true)
+                ->first();
+
+            if (! $mentor) {
+                return;
+            }
+
+            $mentor->notify(new LateArrivalNoticeSubmittedNotification($notice, $startTime));
+        } catch (Throwable $e) {
+            Log::error('Gagal mengirim email Izin Datang Terlambat ke Mentor.', [
+                'late_arrival_notice_id' => $notice->id,
+                'error' => $e->getMessage(),
+            ]);
         }
     }
 

@@ -92,6 +92,7 @@ class LateArrivalNoticeController extends Controller
         return $disk->response(
             $lateArrivalNotice->attachment_path,
             $lateArrivalNotice->attachment_name ?: basename($lateArrivalNotice->attachment_path),
+            ['X-Content-Type-Options' => 'nosniff'],
         );
     }
 
