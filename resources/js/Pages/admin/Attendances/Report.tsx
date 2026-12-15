@@ -36,6 +36,7 @@ const REPORT_HEADINGS = [
     "Hari",
     "Hari Kerja",
     "Jenis Absen",
+    "Keterangan",
     "Check In Skedul",
     "Check In",
     "Check In Lat",
@@ -44,7 +45,6 @@ const REPORT_HEADINGS = [
     "Check Out",
     "Check Out Lat",
     "Check Out Long",
-    "Keterangan",
 ];
 
 interface ReportPageProps {

@@ -24,7 +24,8 @@ use Tests\TestCase;
  * the Mood placeholder columns were removed: recorded attendance cannot be
  * modified through the admin or supervisor interface, and the Excel export
  * has exactly 23 columns (A–W) with the header styling ending at W
- * (Keterangan is appended after Keterlambatan, so A–V keep their positions).
+ * (Keterangan follows Jenis Absen in column J; the columns after it moved one
+ * to the right, Keterlambatan is now W).
  */
 class AttendanceReportingTest extends TestCase
 {
@@ -32,10 +33,9 @@ class AttendanceReportingTest extends TestCase
 
     private const EXPORT_HEADINGS = [
         'No', 'NIM/NISN', 'Nama', 'Tanggal', 'Program Magang', 'Divisi', 'Hari', 'Hari Kerja',
-        'Jenis Absen', 'Check In Skedul', 'Check In', 'Check In Lat', 'Check In Long',
+        'Jenis Absen', 'Keterangan', 'Check In Skedul', 'Check In', 'Check In Lat', 'Check In Long',
         'Check Out Skedul', 'Check Out', 'Check Out Lat', 'Check Out Long',
         'Jam Bekerja', 'Jarak', 'Status Kedatangan', 'Status Kepulangan', 'Keterlambatan',
-        'Keterangan',
     ];
 
     private const ROW_KEYS = [
@@ -206,8 +206,8 @@ class AttendanceReportingTest extends TestCase
         $this->assertNull($sheet->getCell('X1')->getValue());
         $this->assertNull($sheet->getCell('X2')->getValue());
         // Keterangan stays empty without an Izin Datang Terlambat notice.
-        $this->assertSame('Keterangan', $sheet->getCell('W1')->getValue());
-        $this->assertNull($sheet->getCell('W2')->getValue());
+        $this->assertSame('Keterangan', $sheet->getCell('J1')->getValue());
+        $this->assertNull($sheet->getCell('J2')->getValue());
 
         // Data stays aligned with its headers (rows are sorted by name).
         $andiRow = $expected[0];
@@ -220,13 +220,13 @@ class AttendanceReportingTest extends TestCase
         $this->assertSame('Divisi A', $sheet->getCell('F2')->getValue());
         $this->assertSame('Ya', $sheet->getCell('H2')->getValue());
         $this->assertSame('WFO', $sheet->getCell('I2')->getValue());
-        $this->assertSame('08:10', $sheet->getCell('K2')->getValue());
-        $this->assertSame('17:05', $sheet->getCell('O2')->getValue());
-        $this->assertSame('08:55:00', $sheet->getCell('R2')->getValue());
-        $this->assertSame($andiRow['keterlambatan'], (string) $sheet->getCell('V2')->getValue());
+        $this->assertSame('08:10', $sheet->getCell('L2')->getValue());
+        $this->assertSame('17:05', $sheet->getCell('P2')->getValue());
+        $this->assertSame('08:55:00', $sheet->getCell('S2')->getValue());
+        $this->assertSame($andiRow['keterlambatan'], (string) $sheet->getCell('W2')->getValue());
         $this->assertSame('Budi', $sheet->getCell('C3')->getValue());
         $this->assertSame('Tidak Absen', $sheet->getCell('I3')->getValue());
-        $this->assertSame('Tidak Absen', $sheet->getCell('T3')->getValue());
+        $this->assertSame('Tidak Absen', $sheet->getCell('U3')->getValue());
 
         // Layout of the company reference format is unchanged.
         $this->assertSame('A2', $sheet->getFreezePane());

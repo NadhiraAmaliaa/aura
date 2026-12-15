@@ -247,17 +247,19 @@ class AttendanceReportLateArrivalTest extends TestCase
         $sheet = $this->exportSheet($this->admin(), ['search' => 'IDT']);
         $this->assertSame(1 + 5, $sheet->getHighestRow());
         for ($r = 2; $r <= 6; $r++) {
-            $this->assertSame('IDT', $sheet->getCell('W'.$r)->getValue());
+            $this->assertSame('IDT', $sheet->getCell('J'.$r)->getValue());
         }
     }
 
-    public function test_excel_shows_the_code_in_column_w_and_keeps_a_to_v(): void
+    public function test_excel_shows_the_code_in_column_j_right_after_jenis_absen(): void
     {
         $sheet = $this->exportSheet($this->admin());
 
         $this->assertSame('W', $sheet->getHighestColumn());
-        $this->assertSame('Keterlambatan', $sheet->getCell('V1')->getValue());
-        $this->assertSame('Keterangan', $sheet->getCell('W1')->getValue());
+        $this->assertSame('Jenis Absen', $sheet->getCell('I1')->getValue());
+        $this->assertSame('Keterangan', $sheet->getCell('J1')->getValue());
+        $this->assertSame('Check In Skedul', $sheet->getCell('K1')->getValue());
+        $this->assertSame('Keterlambatan', $sheet->getCell('W1')->getValue());
 
         $byKey = [];
         for ($r = 2; $r <= $sheet->getHighestRow(); $r++) {
@@ -265,14 +267,68 @@ class AttendanceReportLateArrivalTest extends TestCase
         }
 
         $andi = $byKey['Andi '.self::FROM];
-        $this->assertSame('IDT', $sheet->getCell('W'.$andi)->getValue());
-        $this->assertSame('00:30:00', $sheet->getCell('V'.$andi)->getValue());
-        $this->assertSame('Terlambat Datang', $sheet->getCell('T'.$andi)->getValue());
+        $this->assertSame('IDT', $sheet->getCell('J'.$andi)->getValue());
+        $this->assertSame('00:30:00', $sheet->getCell('W'.$andi)->getValue());
+        $this->assertSame('Terlambat Datang', $sheet->getCell('U'.$andi)->getValue());
 
         // Only the code is exported: no reason or attachment name.
         $this->assertNull($sheet->getCell('X'.$andi)->getValue());
-        $this->assertNull($sheet->getCell('W'.$byKey['Dodi '.self::FROM])->getValue());
-        $this->assertSame('IDT', $sheet->getCell('W'.$byKey['Andi '.self::TO])->getValue());
+        $this->assertNull($sheet->getCell('J'.$byKey['Dodi '.self::FROM])->getValue());
+        $this->assertSame('IDT', $sheet->getCell('J'.$byKey['Andi '.self::TO])->getValue());
+    }
+
+    public function test_every_excel_column_holds_the_value_named_by_its_header(): void
+    {
+        $sheet = $this->exportSheet($this->admin());
+        $headers = $sheet->rangeToArray('A1:W1')[0];
+
+        $rowsByKey = [];
+        foreach ($this->report()['rows'] as $row) {
+            $rowsByKey[$row['nama'].' '.$row['tanggal']] = $row;
+        }
+
+        // Header => how the export renders the report row (empty cells read back as null).
+        $text = fn ($value): ?string => $value === null || $value === '' ? null : (string) $value;
+        $expected = fn (array $row): array => [
+            'NIM/NISN' => $row['nim'],
+            'Nama' => $row['nama'],
+            'Tanggal' => $row['tanggal'],
+            'Program Magang' => $row['program'],
+            'Divisi' => $row['divisi'],
+            'Hari' => $row['hari'],
+            'Hari Kerja' => $row['hari_kerja'] ? 'Ya' : 'Tidak',
+            'Jenis Absen' => $row['jenis_absen'],
+            'Keterangan' => $text($row['keterangan']),
+            'Check In Skedul' => $row['check_in_schedule'],
+            'Check In' => $row['check_in'],
+            'Check In Lat' => $text($row['check_in_lat']),
+            'Check In Long' => $text($row['check_in_long']),
+            'Check Out Skedul' => $row['check_out_schedule'],
+            'Check Out' => $row['check_out'],
+            'Check Out Lat' => $text($row['check_out_lat']),
+            'Check Out Long' => $text($row['check_out_long']),
+            'Jam Bekerja' => $row['jam_bekerja'],
+            'Jarak' => $text($row['jarak']),
+            'Status Kedatangan' => $text($row['status_kedatangan']),
+            'Status Kepulangan' => $text($row['status_kepulangan']),
+            'Keterlambatan' => $row['keterlambatan'],
+        ];
+
+        foreach (['Andi '.self::FROM, 'Dodi '.self::FROM, 'Citra '.self::FROM] as $key) {
+            $line = null;
+            for ($r = 2; $r <= $sheet->getHighestRow(); $r++) {
+                if ($sheet->getCell('C'.$r)->getValue().' '.$sheet->getCell('D'.$r)->getValue() === $key) {
+                    $line = $r;
+                }
+            }
+            $this->assertNotNull($line, $key);
+
+            $cells = array_combine($headers, $sheet->rangeToArray('A'.$line.':W'.$line, null, false, false)[0]);
+            unset($cells['No']);
+
+            $actual = array_map(fn ($value): ?string => $value === null ? null : (string) $value, $cells);
+            $this->assertSame($expected($rowsByKey[$key]), $actual, $key);
+        }
     }
 
     public function test_report_page_sends_the_keterangan_and_the_detail(): void

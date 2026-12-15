@@ -196,13 +196,13 @@ class AttendanceReportDinasLatenessTest extends TestCase
 
         $dinas = $byName['Citra'];
         $this->assertSame('Dinas', $sheet->getCell('I'.$dinas)->getValue());
-        $this->assertSame('08:30', $sheet->getCell('K'.$dinas)->getValue());
-        $this->assertNull($sheet->getCell('T'.$dinas)->getValue());
-        $this->assertSame('0', (string) $sheet->getCell('V'.$dinas)->getValue());
+        $this->assertSame('08:30', $sheet->getCell('L'.$dinas)->getValue());
+        $this->assertNull($sheet->getCell('U'.$dinas)->getValue());
+        $this->assertSame('0', (string) $sheet->getCell('W'.$dinas)->getValue());
 
         $wfo = $byName['Andi'];
-        $this->assertSame('Terlambat Datang', $sheet->getCell('T'.$wfo)->getValue());
-        $this->assertSame('00:30:00', $sheet->getCell('V'.$wfo)->getValue());
+        $this->assertSame('Terlambat Datang', $sheet->getCell('U'.$wfo)->getValue());
+        $this->assertSame('00:30:00', $sheet->getCell('W'.$wfo)->getValue());
     }
 
     public function test_the_stored_dinas_status_is_untouched(): void

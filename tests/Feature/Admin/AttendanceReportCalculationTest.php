@@ -448,14 +448,14 @@ class AttendanceReportCalculationTest extends TestCase
         $holiday = $byKey['Andi 2026-11-10'];
         $this->assertSame('Tidak', $sheet->getCell('H'.$holiday)->getValue());
         $this->assertSame('WFO', $sheet->getCell('I'.$holiday)->getValue());
-        $this->assertSame('09:00', $sheet->getCell('K'.$holiday)->getValue());
-        $this->assertNull($sheet->getCell('T'.$holiday)->getValue());
-        $this->assertSame('0', (string) $sheet->getCell('V'.$holiday)->getValue());
+        $this->assertSame('09:00', $sheet->getCell('L'.$holiday)->getValue());
+        $this->assertNull($sheet->getCell('U'.$holiday)->getValue());
+        $this->assertSame('0', (string) $sheet->getCell('W'.$holiday)->getValue());
 
         // Working-day lateness is unchanged.
         $late = $byKey['Budi 2026-11-09'];
-        $this->assertSame('Terlambat Datang', $sheet->getCell('T'.$late)->getValue());
-        $this->assertSame('00:05:00', $sheet->getCell('V'.$late)->getValue());
+        $this->assertSame('Terlambat Datang', $sheet->getCell('U'.$late)->getValue());
+        $this->assertSame('00:05:00', $sheet->getCell('W'.$late)->getValue());
     }
 
     /**
