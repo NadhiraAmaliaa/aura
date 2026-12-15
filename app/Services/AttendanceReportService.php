@@ -314,6 +314,7 @@ class AttendanceReportService
         // applies to working days: attendance on a holiday, collective leave
         // day, weekend or other non-working day is never late, matching the
         // check-in rule (the weekday schedule ignores registered holidays).
+        // Dinas is never late either (see lateArrivalSeconds).
         $lateSeconds = $isWorkingDay
             ? $this->lateArrivalSeconds($checkInStr, $checkInSchedule, $category)
             : null;
@@ -471,6 +472,11 @@ class AttendanceReportService
      * Returns null when there is no arrival to evaluate (absent / leave rows),
      * 0 when the intern arrived on time or early, and the positive difference
      * (in seconds) when late.
+     *
+     * Dinas (official duty) is never late, whatever the check-in time: it
+     * mirrors Attendance::determineStatus, which always records Dinas as
+     * present, so the row, the Terlambat card and the Excel agree with the
+     * stored status. Dinas still counts as attendance.
      */
     private function lateArrivalSeconds(?string $checkIn, ?string $schedule, string $category): ?int
     {
@@ -482,6 +488,10 @@ class AttendanceReportService
             || $category === self::CATEGORY_SAKIT
         ) {
             return null;
+        }
+
+        if ($category === self::CATEGORY_DINAS) {
+            return 0;
         }
 
         $scheduleCarbon = Carbon::createFromFormat('H:i', $schedule);
