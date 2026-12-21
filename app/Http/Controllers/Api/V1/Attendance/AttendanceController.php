@@ -9,6 +9,7 @@ use App\Http\Requests\Api\V1\Attendance\CheckOutRequest;
 use App\Http\Resources\Api\V1\Attendance\AttendanceLocationResource;
 use App\Http\Resources\Api\V1\Attendance\AttendanceResource;
 use App\Http\Resources\Api\V1\Attendance\MissingAttendanceDayResource;
+use App\Http\Resources\Api\V1\LateArrival\LateArrivalNoticeResource;
 use App\Models\Attendance;
 use App\Models\AttendanceLocation;
 use App\Services\AttendanceCaptureContext;
@@ -56,6 +57,9 @@ class AttendanceController extends Controller
                         ? null
                         : new AttendanceResource($today['attendance']),
                     'leave' => $today['leave'],
+                    'late_arrival_notice' => $today['late_arrival_notice'] === null
+                        ? null
+                        : new LateArrivalNoticeResource($today['late_arrival_notice']),
                 ],
                 'summary' => $summary,
             ],

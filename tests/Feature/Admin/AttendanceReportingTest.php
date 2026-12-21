@@ -23,7 +23,9 @@ use Tests\TestCase;
  * Covers Reporting Absensi after the manual attendance correction feature and
  * the Mood placeholder columns were removed: recorded attendance cannot be
  * modified through the admin or supervisor interface, and the Excel export
- * has exactly 22 columns (A–V) with the header styling ending at V.
+ * has exactly 23 columns (A–W) with the header styling ending at W
+ * (Keterangan follows Jenis Absen in column J; the columns after it moved one
+ * to the right, Keterlambatan is now W).
  */
 class AttendanceReportingTest extends TestCase
 {
@@ -31,7 +33,7 @@ class AttendanceReportingTest extends TestCase
 
     private const EXPORT_HEADINGS = [
         'No', 'NIM/NISN', 'Nama', 'Tanggal', 'Program Magang', 'Divisi', 'Hari', 'Hari Kerja',
-        'Jenis Absen', 'Check In Skedul', 'Check In', 'Check In Lat', 'Check In Long',
+        'Jenis Absen', 'Keterangan', 'Check In Skedul', 'Check In', 'Check In Lat', 'Check In Long',
         'Check Out Skedul', 'Check Out', 'Check Out Lat', 'Check Out Long',
         'Jam Bekerja', 'Jarak', 'Status Kedatangan', 'Status Kepulangan', 'Keterlambatan',
     ];
@@ -41,6 +43,7 @@ class AttendanceReportingTest extends TestCase
         'category', 'jenis_absen', 'is_late', 'check_in_schedule', 'check_in', 'check_in_lat',
         'check_in_long', 'check_out_schedule', 'check_out', 'check_out_lat', 'check_out_long',
         'jam_bekerja', 'jarak', 'status_kedatangan', 'status_kepulangan', 'keterlambatan',
+        'keterangan', 'late_arrival_notice',
     ];
 
     private Division $divisionA;
@@ -169,7 +172,7 @@ class AttendanceReportingTest extends TestCase
         $this->assertSame(self::ROW_KEYS, array_keys($response->viewData('page')['props']['report']['rows'][0]));
     }
 
-    public function test_excel_export_has_22_aligned_columns_ending_at_v(): void
+    public function test_excel_export_has_23_aligned_columns_ending_at_w(): void
     {
         $andi = $this->internNamed('Andi', $this->divisionA, '1001');
         $this->checkedIn($andi);
@@ -185,23 +188,26 @@ class AttendanceReportingTest extends TestCase
         $sheet = $this->exportSheet($this->admin(), $range);
 
         $this->assertSame('Data Lengkap', $sheet->getTitle());
-        $this->assertSame(self::EXPORT_HEADINGS, $sheet->rangeToArray('A1:V1')[0]);
-        $this->assertSame('V', $sheet->getHighestColumn());
-        $this->assertSame('V', $sheet->getHighestDataColumn());
+        $this->assertSame(self::EXPORT_HEADINGS, $sheet->rangeToArray('A1:W1')[0]);
+        $this->assertSame('W', $sheet->getHighestColumn());
+        $this->assertSame('W', $sheet->getHighestDataColumn());
         $this->assertSame(1 + count($expected), $sheet->getHighestRow());
         $this->assertSame(5, $sheet->getHighestRow());
 
-        // Header styling covers exactly A1:V1; nothing is styled beyond it.
-        foreach (['A1', 'V1'] as $cell) {
+        // Header styling covers exactly A1:W1; nothing is styled beyond it.
+        foreach (['A1', 'V1', 'W1'] as $cell) {
             $style = $sheet->getStyle($cell);
             $this->assertSame(Fill::FILL_SOLID, $style->getFill()->getFillType(), $cell);
             $this->assertSame('FF4285F4', $style->getFill()->getStartColor()->getARGB(), $cell);
             $this->assertTrue($style->getFont()->getBold(), $cell);
             $this->assertSame('FFFFFFFF', $style->getFont()->getColor()->getARGB(), $cell);
         }
-        $this->assertSame(Fill::FILL_NONE, $sheet->getStyle('W1')->getFill()->getFillType());
-        $this->assertNull($sheet->getCell('W1')->getValue());
-        $this->assertNull($sheet->getCell('W2')->getValue());
+        $this->assertSame(Fill::FILL_NONE, $sheet->getStyle('X1')->getFill()->getFillType());
+        $this->assertNull($sheet->getCell('X1')->getValue());
+        $this->assertNull($sheet->getCell('X2')->getValue());
+        // Keterangan stays empty without an Izin Datang Terlambat notice.
+        $this->assertSame('Keterangan', $sheet->getCell('J1')->getValue());
+        $this->assertNull($sheet->getCell('J2')->getValue());
 
         // Data stays aligned with its headers (rows are sorted by name).
         $andiRow = $expected[0];
@@ -214,13 +220,13 @@ class AttendanceReportingTest extends TestCase
         $this->assertSame('Divisi A', $sheet->getCell('F2')->getValue());
         $this->assertSame('Ya', $sheet->getCell('H2')->getValue());
         $this->assertSame('WFO', $sheet->getCell('I2')->getValue());
-        $this->assertSame('08:10', $sheet->getCell('K2')->getValue());
-        $this->assertSame('17:05', $sheet->getCell('O2')->getValue());
-        $this->assertSame('08:55:00', $sheet->getCell('R2')->getValue());
-        $this->assertSame($andiRow['keterlambatan'], (string) $sheet->getCell('V2')->getValue());
+        $this->assertSame('08:10', $sheet->getCell('L2')->getValue());
+        $this->assertSame('17:05', $sheet->getCell('P2')->getValue());
+        $this->assertSame('08:55:00', $sheet->getCell('S2')->getValue());
+        $this->assertSame($andiRow['keterlambatan'], (string) $sheet->getCell('W2')->getValue());
         $this->assertSame('Budi', $sheet->getCell('C3')->getValue());
         $this->assertSame('Tidak Absen', $sheet->getCell('I3')->getValue());
-        $this->assertSame('Tidak Absen', $sheet->getCell('T3')->getValue());
+        $this->assertSame('Tidak Absen', $sheet->getCell('U3')->getValue());
 
         // Layout of the company reference format is unchanged.
         $this->assertSame('A2', $sheet->getFreezePane());
@@ -238,12 +244,12 @@ class AttendanceReportingTest extends TestCase
         $this->internNamed('Dodi', $this->divisionA, '1003');
 
         // Mon 6 - Tue 7 Jul, so the attendance is not on the range's end date
-        // (SQLite-only whereBetween gap, see the 22-column test above).
+        // (SQLite-only whereBetween gap, see the 23-column test above).
         $range = ['start_date' => '2026-07-06', 'end_date' => '2026-07-07'];
         $sheet = $this->exportSheet($this->admin(), $range);
 
         $this->assertSame('NIM/NISN', $sheet->getCell('B1')->getValue());
-        $this->assertSame('V', $sheet->getHighestColumn());
+        $this->assertSame('W', $sheet->getHighestColumn());
         $this->assertSame('Citra', $sheet->getCell('C2')->getValue());
         $this->assertSame('0012345678', $sheet->getCell('B2')->getValue());
         $this->assertSame(DataType::TYPE_STRING, $sheet->getCell('B2')->getDataType());
@@ -256,14 +262,14 @@ class AttendanceReportingTest extends TestCase
         $this->assertSame('0012345678', $sheet->getCell('B3')->getValue());
     }
 
-    public function test_empty_export_still_has_the_22_column_header(): void
+    public function test_empty_export_still_has_the_23_column_header(): void
     {
         $sheet = $this->exportSheet($this->admin());
 
         $this->assertSame(1, $sheet->getHighestRow());
-        $this->assertSame(self::EXPORT_HEADINGS, $sheet->rangeToArray('A1:V1')[0]);
-        $this->assertSame('V', $sheet->getHighestColumn());
-        $this->assertSame(Fill::FILL_NONE, $sheet->getStyle('W1')->getFill()->getFillType());
+        $this->assertSame(self::EXPORT_HEADINGS, $sheet->rangeToArray('A1:W1')[0]);
+        $this->assertSame('W', $sheet->getHighestColumn());
+        $this->assertSame(Fill::FILL_NONE, $sheet->getStyle('X1')->getFill()->getFillType());
     }
 
     public function test_export_applies_the_table_search(): void
@@ -299,6 +305,6 @@ class AttendanceReportingTest extends TestCase
 
         $this->assertSame(2, $sheet->getHighestRow());
         $this->assertSame('Andi', $sheet->getCell('C2')->getValue());
-        $this->assertSame('V', $sheet->getHighestColumn());
+        $this->assertSame('W', $sheet->getHighestColumn());
     }
 }

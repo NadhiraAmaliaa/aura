@@ -175,6 +175,16 @@ class User extends Authenticatable
     }
 
     /**
+     * Get the Izin Datang Terlambat (IDT) notices submitted by the user.
+     *
+     * @return HasMany<LateArrivalNotice, $this>
+     */
+    public function lateArrivalNotices(): HasMany
+    {
+        return $this->hasMany(LateArrivalNotice::class);
+    }
+
+    /**
      * Get the FCM device tokens registered by the user's devices.
      *
      * @return HasMany<DeviceToken, $this>

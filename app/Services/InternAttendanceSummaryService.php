@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Models\Attendance;
 use App\Models\Intern;
+use App\Models\LateArrivalNotice;
 use App\Models\LeaveRequest;
 use App\Models\NonWorkingDay;
 use App\Models\User;
@@ -47,6 +48,8 @@ class InternAttendanceSummaryService
 
         $leave = LeaveRequest::approvedCovering($user->id, $today)->first();
 
+        $lateArrivalNotice = LateArrivalNotice::forUserOn($user->id, $today)->first();
+
         return [
             'date' => $today->toDateString(),
             'is_working_day' => ! Attendance::isNonWorkingDay($today),
@@ -59,6 +62,9 @@ class InternAttendanceSummaryService
                 'type' => $leave->type,
                 'type_label' => $leave->typeLabel(),
             ],
+            // Today's Izin Datang Terlambat notice, if any. The app caches it
+            // with the snapshot so its offline check-in lock survives restarts.
+            'late_arrival_notice' => $lateArrivalNotice,
         ];
     }
 

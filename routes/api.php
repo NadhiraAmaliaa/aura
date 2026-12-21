@@ -3,6 +3,7 @@
 use App\Http\Controllers\Api\V1\Attendance\AttendanceController;
 use App\Http\Controllers\Api\V1\Auth\AuthController;
 use App\Http\Controllers\Api\V1\Device\DeviceTokenController;
+use App\Http\Controllers\Api\V1\LateArrival\LateArrivalNoticeController;
 use App\Http\Controllers\Api\V1\Leave\LeaveRequestController;
 use App\Http\Controllers\Api\V1\Leave\SuratPulangCepatController;
 use App\Http\Controllers\Api\V1\UniversityController;
@@ -86,5 +87,13 @@ Route::prefix('v1')->group(function (): void {
         // from the authenticated intern's identity plus the submitted early-leave
         // details. Nothing is persisted (no model, history, or workflow).
         Route::post('surat-pulang-cepat/pdf', SuratPulangCepatController::class);
+
+        // Izin Datang Terlambat (IDT): the intern's own history, a same-day
+        // online submission (no edit / cancel / approval) and the attachment,
+        // streamed from the private disk to its owner only.
+        Route::get('late-arrival-notices', [LateArrivalNoticeController::class, 'index']);
+        Route::post('late-arrival-notices', [LateArrivalNoticeController::class, 'store'])
+            ->middleware('throttle:10,1,late-arrival-notices');
+        Route::get('late-arrival-notices/{lateArrivalNotice}/attachment', [LateArrivalNoticeController::class, 'attachment']);
     });
 });

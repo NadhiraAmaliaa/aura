@@ -11,6 +11,7 @@ import { formatDate } from "@/lib/labels";
 import {
     AttendanceReport,
     AttendanceReportFilters,
+    AttendanceReportRow,
     Division,
     InternProgram,
     PageProps,
@@ -18,6 +19,7 @@ import {
 import { Head, router, useForm, usePage } from "@inertiajs/react";
 import { FormEventHandler, lazy, Suspense, useMemo, useState } from "react";
 
+import LateArrivalNoticeDialog from "./LateArrivalNoticeDialog";
 import { animationStyles } from "./reportAnimations";
 import ReportRow from "./ReportRow";
 
@@ -34,6 +36,7 @@ const REPORT_HEADINGS = [
     "Hari",
     "Hari Kerja",
     "Jenis Absen",
+    "Keterangan",
     "Check In Skedul",
     "Check In",
     "Check In Lat",
@@ -94,6 +97,10 @@ export default function Report({
     const [tableSearch, setTableSearch] = useState("");
     const [tablePerPage, setTablePerPage] = useState<number | null>(null);
     const [tablePage, setTablePage] = useState(1);
+    // Row whose Izin Datang Terlambat detail is open (Keterangan column).
+    const [noticeRow, setNoticeRow] = useState<AttendanceReportRow | null>(
+        null,
+    );
 
     const effectivePerPage = tablePerPage ?? 10;
 
@@ -118,6 +125,7 @@ export default function Report({
                 row.jenis_absen,
                 row.check_in,
                 row.check_out,
+                row.keterangan,
             ]
                 .join(" ")
                 .toLowerCase()
@@ -353,6 +361,7 @@ export default function Report({
                                         <ReportRow
                                             key={`${row.intern_id}-${row.tanggal}`}
                                             row={row}
+                                            onShowNotice={setNoticeRow}
                                         />
                                     ))
                                 )}
@@ -451,6 +460,11 @@ export default function Report({
                     </div>
                 </div>
             </div>
+
+            <LateArrivalNoticeDialog
+                row={noticeRow}
+                onClose={() => setNoticeRow(null)}
+            />
         </AuthenticatedLayout>
     );
 }

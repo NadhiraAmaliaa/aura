@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Exceptions\AttendanceException;
 use App\Models\Attendance;
 use App\Models\AttendanceLocation;
+use App\Models\LateArrivalNotice;
 use App\Models\LeaveRequest;
 use App\Models\User;
 use App\Support\Geo;
@@ -93,6 +94,8 @@ class AttendanceService
         if ($existing) {
             throw AttendanceException::conflict('Anda sudah melakukan check in hari ini.');
         }
+
+        $this->assertNotLockedByLateArrivalNotice($user, $date, $moment, 'Check In');
 
         // Late / on-time evaluation is measured against the captured moment but
         // still follows the current, dynamic working-hour rules (an admin change
@@ -197,6 +200,8 @@ class AttendanceService
                 'Anda harus Check In terlebih dahulu sebelum Check Out.'
             );
         }
+
+        $this->assertNotLockedByLateArrivalNotice($user, $date, $moment, 'Check Out');
 
         $checkInMoment = $moment->copy()
             ->setTimeFromTimeString($attendance->check_in_time->format('H:i:s'));
@@ -418,5 +423,57 @@ class AttendanceService
                     ?? 'Profil magang Anda belum lengkap. Silakan hubungi administrator.'
             );
         }
+    }
+
+    /**
+     * Guard the Izin Datang Terlambat (IDT) lock.
+     *
+     * After an intern submits an IDT for a day, check-in and check-out stay
+     * locked until the work start time (Master Absensi) has passed, so an
+     * arrival can only be recorded after the start. The lock is the exact
+     * complement of the late test in {@see Attendance::determineStatus()}:
+     * blocked while the moment is not after the start. The work mode is not
+     * considered, and the status rules are unchanged (Dinas stays present).
+     *
+     * Only captures made after the notice was submitted are locked, compared
+     * to the second. A capture from the same second or earlier (an offline
+     * check-in queued before the notice and synced later) predates the notice
+     * and stays valid, so no legitimate attendance is lost. Replays are
+     * resolved before this guard runs.
+     *
+     * @param  string  $action  "Check In" or "Check Out", for the message.
+     *
+     * @throws AttendanceException
+     */
+    private function assertNotLockedByLateArrivalNotice(
+        User $user,
+        Carbon $date,
+        Carbon $moment,
+        string $action,
+    ): void {
+        $start = Attendance::workStartMoment($moment);
+
+        // Non-working day (no start time), or the start has already passed.
+        if ($start === null || $moment->greaterThan($start)) {
+            return;
+        }
+
+        $notice = LateArrivalNotice::forUserOn($user->id, $date)->first();
+
+        if ($notice === null) {
+            return;
+        }
+
+        $submittedAt = $notice->created_at?->copy()->startOfSecond();
+        $capturedAt = $moment->copy()->startOfSecond();
+
+        if ($submittedAt !== null && ! $capturedAt->greaterThan($submittedAt)) {
+            return;
+        }
+
+        throw AttendanceException::unprocessable(
+            'Anda telah mengajukan Izin Datang Terlambat. '.$action.
+            ' dapat dilakukan setelah pukul '.$start->format('H:i').'.'
+        );
     }
 }

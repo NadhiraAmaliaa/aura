@@ -141,6 +141,30 @@ class Attendance extends Model
     }
 
     /**
+     * The work start moment (Master Absensi start time) on the day of a moment,
+     * in that moment's own clock, or null on a non-working day.
+     *
+     * It is the same start {@see determineStatus()} compares against, so on a
+     * working day a WFO / WFH moment is late exactly when it is after this
+     * start. The Izin Datang Terlambat lock uses it as the exact complement:
+     * locked while the moment is not after the start.
+     */
+    public static function workStartMoment(Carbon $moment): ?Carbon
+    {
+        if (self::isNonWorkingDay($moment)) {
+            return null;
+        }
+
+        $startTime = WorkingHour::startTimeFor($moment);
+
+        if ($startTime === null) {
+            return null;
+        }
+
+        return $moment->copy()->setTimeFromTimeString($startTime);
+    }
+
+    /**
      * Whether the given date falls on a weekend (Saturday or Sunday).
      */
     public static function isWeekend(Carbon $date): bool

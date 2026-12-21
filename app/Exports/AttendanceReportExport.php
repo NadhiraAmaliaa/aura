@@ -25,7 +25,11 @@ use PhpOffice\PhpSpreadsheet\Cell\DefaultValueBinder;
  *  - Auto-sized columns; col A (No) fixed at width 4
  *
  * The reference's Mood Masuk / Mood Pulang columns are deferred until a mood
- * check-in/out feature exists, so the sheet ends at Keterlambatan (column V).
+ * check-in/out feature exists. Keterangan (column J, codes such as IDT for
+ * Izin Datang Terlambat) is not part of the reference; it follows Jenis Absen
+ * by request, so the reference columns from Check In Skedul onward sit one
+ * column to the right (Check In Skedul J -> K ... Keterlambatan V -> W).
+ * Columns A-I are unchanged.
  */
 class AttendanceReportExport extends DefaultValueBinder implements FromArray, WithTitle, ShouldAutoSize, WithEvents, WithCustomValueBinder
 {
@@ -42,7 +46,8 @@ class AttendanceReportExport extends DefaultValueBinder implements FromArray, Wi
     private const HEADINGS = [
         'No', 'NIM/NISN', 'Nama', 'Tanggal',
         'Program Magang', 'Divisi', 'Hari', 'Hari Kerja',
-        'Jenis Absen', 'Check In Skedul', 'Check In',
+        'Jenis Absen', 'Keterangan',
+        'Check In Skedul', 'Check In',
         'Check In Lat', 'Check In Long',
         'Check Out Skedul', 'Check Out',
         'Check Out Lat', 'Check Out Long',
@@ -81,6 +86,7 @@ class AttendanceReportExport extends DefaultValueBinder implements FromArray, Wi
                 $row['hari'],
                 $row['hari_kerja'] ? 'Ya' : 'Tidak',
                 $row['jenis_absen'],
+                ($row['keterangan'] ?? '') !== '' ? $row['keterangan'] : null,
                 $row['check_in_schedule'],
                 $row['check_in'],
                 $row['check_in_lat'] !== null ? (string) $row['check_in_lat'] : null,

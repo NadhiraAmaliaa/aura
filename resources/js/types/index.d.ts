@@ -201,6 +201,19 @@ export interface AttendanceReportRow {
     status_kedatangan: string;
     status_kepulangan: string;
     keterlambatan: string;
+    /** Codes for the Keterangan column, e.g. "IDT"; empty when none. */
+    keterangan: string;
+    late_arrival_notice: AttendanceReportLateArrivalNotice | null;
+}
+
+/** Izin Datang Terlambat detail shown from the report's Keterangan column. */
+export interface AttendanceReportLateArrivalNotice {
+    id: number;
+    reason: string;
+    /** Preformatted "dd-mm-yyyy HH:MM:SS" in Asia/Jakarta. */
+    submitted_at: string | null;
+    has_attachment: boolean;
+    attachment_name: string | null;
 }
 
 export interface AttendanceReportSummary {

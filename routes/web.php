@@ -6,6 +6,7 @@ use App\Http\Controllers\Admin\DashboardController as AdminDashboardController;
 use App\Http\Controllers\Admin\DivisionController;
 use App\Http\Controllers\Admin\InternController;
 use App\Http\Controllers\Admin\InternProgramController;
+use App\Http\Controllers\Admin\LateArrivalNoticeAttachmentController;
 use App\Http\Controllers\Admin\LeaveRequestController as AdminLeaveRequestController;
 use App\Http\Controllers\Admin\NonWorkingDayController;
 use App\Http\Controllers\Admin\StudyProgramController;
@@ -43,6 +44,10 @@ Route::middleware(['auth', 'role:admin,supervisor'])
         Route::get('/leave-requests/{leaveRequest}', [AdminLeaveRequestController::class, 'show'])->name('leave-requests.show');
         Route::get('/attendances', [AdminAttendanceController::class, 'index'])->name('attendances.index');
         Route::get('/attendances/export', [AdminAttendanceController::class, 'export'])->name('attendances.export');
+        // Izin Datang Terlambat attachment, opened from the report's detail
+        // dialog (Mentors: own division only, checked in the controller).
+        Route::get('/late-arrival-notices/{lateArrivalNotice}/attachment', LateArrivalNoticeAttachmentController::class)
+            ->name('late-arrival-notices.attachment');
     });
 
 Route::middleware(['auth', 'role:admin'])

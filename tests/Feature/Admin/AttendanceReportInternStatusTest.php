@@ -141,7 +141,7 @@ class AttendanceReportInternStatusTest extends TestCase
         $sheet = IOFactory::load($path)->getActiveSheet();
         @unlink($path);
 
-        $this->assertSame('V', $sheet->getHighestColumn());
+        $this->assertSame('W', $sheet->getHighestColumn());
 
         $byName = [];
         for ($row = 2; $row <= $sheet->getHighestRow(); $row++) {
