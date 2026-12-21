@@ -4,7 +4,6 @@ namespace App\Http\Requests;
 
 use App\Http\Requests\Concerns\ValidatesInternIdentifier;
 use Illuminate\Foundation\Http\FormRequest;
-use Illuminate\Validation\Rule;
 use Illuminate\Validation\Rules\Password;
 
 class StoreInternRequest extends FormRequest
@@ -22,7 +21,7 @@ class StoreInternRequest extends FormRequest
     /**
      * Get the validation rules that apply to the request.
      *
-     * The intern login identity is the (institution, NIM/NISN) pair, so the
+     * The intern login identity is the (institution, identifier) pair, so the
      * identifier is validated for uniqueness within the selected institution
      * only, with the rules of its type (see ValidatesInternIdentifier).
      * Interns do not use an email address.
@@ -36,14 +35,9 @@ class StoreInternRequest extends FormRequest
             'password' => ['required', 'confirmed', Password::min(3)],
             'intern_program_id' => ['required', 'exists:intern_programs,id'],
             'university_id' => ['required', 'integer', 'exists:universities,id'],
-            'study_program_id' => [
-                'required',
-                'integer',
-                Rule::exists('study_programs', 'id')->where(function ($query) {
-                    // The study program must belong to the chosen institution.
-                    $query->where('university_id', $this->integer('university_id'));
-                }),
-            ],
+            // Required and belonging to the institution, or left out when its
+            // type doesn't use study programs (see ValidatesInternIdentifier).
+            'study_program_id' => $this->studyProgramRules(),
             'division_id' => ['required', 'integer', 'exists:divisions,id'],
             'nim' => $this->identifierRules(),
             // Calendar dates exactly as picked in <input type="date">; anything

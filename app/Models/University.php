@@ -5,6 +5,7 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class University extends Model
@@ -13,20 +14,13 @@ class University extends Model
     use HasFactory;
 
     /**
-     * Institution types (Jenis Institusi). The table holds every education
-     * institution: higher education and schools (for example SMK and MAK).
+     * The codes of the built-in institution types (Jenis Institusi). Every
+     * type, built-in or added by an administrator, is a row of
+     * institution_types; institution_type holds its code.
      */
-    public const TYPE_PERGURUAN_TINGGI = 'perguruan_tinggi';
+    public const TYPE_PERGURUAN_TINGGI = InstitutionType::CODE_PERGURUAN_TINGGI;
 
-    public const TYPE_SEKOLAH = 'sekolah';
-
-    /**
-     * @var array<int, string>
-     */
-    public const TYPES = [
-        self::TYPE_PERGURUAN_TINGGI,
-        self::TYPE_SEKOLAH,
-    ];
+    public const TYPE_SEKOLAH = InstitutionType::CODE_SEKOLAH;
 
     /**
      * The model's default attribute values, matching the column default.
@@ -73,7 +67,22 @@ class University extends Model
     }
 
     /**
-     * Whether this institution is a school (Sekolah).
+     * The institution's type (Jenis Institusi), by its code.
+     *
+     * Deliberately not named institutionType: Eloquent serializes relations
+     * in snake case, so that name would replace the institution_type code in
+     * every JSON payload with the related model.
+     *
+     * @return BelongsTo<InstitutionType, $this>
+     */
+    public function type(): BelongsTo
+    {
+        return $this->belongsTo(InstitutionType::class, 'institution_type', 'code');
+    }
+
+    /**
+     * Whether this institution is a school (the built-in Sekolah type), whose
+     * participants have a NISN of exactly ten digits.
      */
     public function isSchool(): bool
     {
@@ -81,21 +90,41 @@ class University extends Model
     }
 
     /**
-     * The name of an intern's identifier at this institution: the NISN at a
-     * school, the NIM in higher education.
+     * Whether this institution is higher education (the built-in Perguruan
+     * Tinggi type), the only type with an LLDikti.
      */
-    public function identifierLabel(): string
+    public function isHigherEducation(): bool
     {
-        return $this->isSchool() ? 'NISN' : 'NIM';
+        return $this->institution_type === self::TYPE_PERGURUAN_TINGGI;
     }
 
     /**
-     * The name of a study program at this institution: Jurusan at a school,
-     * Program Studi in higher education.
+     * The name of an intern's identifier at this institution, as its type
+     * sets it (NIM, NISN, Nomor Pekerja, ...); "Nomor Identitas" for an
+     * unknown type.
+     */
+    public function identifierLabel(): string
+    {
+        return $this->type?->identifier_label ?? InstitutionType::GENERIC_IDENTIFIER_LABEL;
+    }
+
+    /**
+     * The name of a study program at this institution, as its type sets it
+     * (Program Studi, Jurusan, ...); "Program Studi/Jurusan" for an unknown
+     * type or one without study programs.
      */
     public function studyProgramLabel(): string
     {
-        return $this->isSchool() ? 'Jurusan' : 'Program Studi';
+        return $this->type?->study_program_label ?? InstitutionType::GENERIC_STUDY_PROGRAM_LABEL;
+    }
+
+    /**
+     * Whether this institution's interns have a study program. An unknown
+     * type keeps the earlier behaviour: they do.
+     */
+    public function usesStudyProgram(): bool
+    {
+        return $this->type?->uses_study_program ?? true;
     }
 
     /**

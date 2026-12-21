@@ -271,19 +271,23 @@ class InternController extends Controller
      * that read them keep working and historical records stay human-readable.
      * The stored status is a snapshot of the date-derived status.
      *
+     * The study program is absent from the validated data when the
+     * institution's type doesn't use study programs; the intern then stores
+     * none, whatever the form sent.
+     *
      * @param  array<string, mixed>  $data
      * @return array<string, mixed>
      */
     private function internAttributes(array $data): array
     {
         $university = University::find($data['university_id']);
-        $studyProgram = StudyProgram::find($data['study_program_id']);
+        $studyProgram = isset($data['study_program_id']) ? StudyProgram::find($data['study_program_id']) : null;
         $division = Division::find($data['division_id']);
 
         return [
             'intern_program_id' => $data['intern_program_id'],
             'university_id' => $data['university_id'],
-            'study_program_id' => $data['study_program_id'],
+            'study_program_id' => $studyProgram?->id,
             'division_id' => $data['division_id'],
             'nim' => $data['nim'],
             'university' => $university?->name,

@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\StoreUniversityRequest;
 use App\Http\Requests\UpdateUniversityRequest;
+use App\Models\InstitutionType;
 use App\Models\University;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -30,7 +31,8 @@ class UniversityController extends Controller
         $status = (string) $request->query('status', '');
         $type = (string) $request->query('type', '');
 
-        if (! in_array($type, University::TYPES, true)) {
+        // An unknown type is ignored rather than hiding everything.
+        if ($type !== '' && InstitutionType::query()->where('code', $type)->value('code') !== $type) {
             $type = '';
         }
 

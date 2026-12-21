@@ -4,7 +4,6 @@ namespace App\Http\Requests;
 
 use App\Http\Requests\Concerns\ValidatesInternIdentifier;
 use Illuminate\Foundation\Http\FormRequest;
-use Illuminate\Validation\Rule;
 use Illuminate\Validation\Rules\Password;
 
 class UpdateInternRequest extends FormRequest
@@ -34,14 +33,9 @@ class UpdateInternRequest extends FormRequest
             'password' => ['nullable', 'confirmed', Password::min(3)],
             'intern_program_id' => ['required', 'exists:intern_programs,id'],
             'university_id' => ['required', 'integer', 'exists:universities,id'],
-            'study_program_id' => [
-                'required',
-                'integer',
-                Rule::exists('study_programs', 'id')->where(function ($query) {
-                    // The study program must belong to the chosen institution.
-                    $query->where('university_id', $this->integer('university_id'));
-                }),
-            ],
+            // Required and belonging to the institution, or left out when its
+            // type doesn't use study programs (see ValidatesInternIdentifier).
+            'study_program_id' => $this->studyProgramRules(),
             'division_id' => ['required', 'integer', 'exists:divisions,id'],
             'nim' => $this->identifierRules($intern->id),
             // Calendar dates exactly as picked in <input type="date">; anything

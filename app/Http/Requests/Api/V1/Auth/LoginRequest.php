@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Api\V1\Auth;
 
+use App\Models\InstitutionType;
 use App\Models\Intern;
 use App\Models\User;
 use App\Support\LoginLockout;
@@ -48,13 +49,16 @@ class LoginRequest extends FormRequest
     /**
      * Custom attribute names for clearer validation messages.
      *
+     * The identifier's name depends on the institution's type (NIM, NISN,
+     * ...), so the login, which serves every type, uses the generic name.
+     *
      * @return array<string, string>
      */
     public function attributes(): array
     {
         return [
             'university_id' => 'institusi pendidikan',
-            'nim' => 'NIM/NISN',
+            'nim' => InstitutionType::GENERIC_IDENTIFIER_LABEL,
             'password' => 'kata sandi',
         ];
     }
