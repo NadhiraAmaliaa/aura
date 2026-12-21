@@ -21,6 +21,7 @@ export function IconAction({
     href,
     onClick,
     disabled = false,
+    title,
 }: {
     icon: string;
     label: string;
@@ -28,6 +29,8 @@ export function IconAction({
     href?: string;
     onClick?: () => void;
     disabled?: boolean;
+    /** Optional hover tooltip, e.g. why the action is disabled. */
+    title?: string;
 }) {
     const className =
         "rounded-lg p-1.5 transition-all disabled:cursor-not-allowed disabled:bg-surface-container disabled:text-on-surface-variant/40 disabled:hover:bg-surface-container disabled:hover:text-on-surface-variant/40 " +
@@ -47,6 +50,7 @@ export function IconAction({
         <button
             type="button"
             aria-label={label}
+            title={title}
             onClick={onClick}
             disabled={disabled}
             className={className}

@@ -49,6 +49,7 @@ class UniversityController extends Controller
 
         return Inertia::render('admin/Universities/Index', [
             'universities' => $universities,
+            'institutionTypes' => InstitutionType::formOptions(),
             'filters' => [
                 'search' => $search,
                 'status' => $status,
@@ -62,7 +63,9 @@ class UniversityController extends Controller
      */
     public function create(): Response
     {
-        return Inertia::render('admin/Universities/Create');
+        return Inertia::render('admin/Universities/Create', [
+            'institutionTypes' => InstitutionType::formOptions(),
+        ]);
     }
 
     /**
@@ -89,6 +92,7 @@ class UniversityController extends Controller
 
         return Inertia::render('admin/Universities/Edit', [
             'university' => $university,
+            'institutionTypes' => InstitutionType::formOptions(),
         ]);
     }
 

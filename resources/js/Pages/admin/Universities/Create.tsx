@@ -1,11 +1,16 @@
 import AuthenticatedLayout from "@/Layouts/AuthenticatedLayout";
+import { InstitutionTypeOption } from "@/types";
 import { Head, router } from "@inertiajs/react";
 import UniversityFormDialog from "./Partials/UniversityFormDialog";
 
 /**
  * Standalone create route. Reuses the index dialog so the route stays functional.
  */
-export default function Create() {
+export default function Create({
+    institutionTypes,
+}: {
+    institutionTypes: InstitutionTypeOption[];
+}) {
     const backToIndex = () => router.visit(route("admin.universities.index"));
 
     return (
@@ -19,6 +24,7 @@ export default function Create() {
             <Head title="Tambah Institusi Pendidikan" />
 
             <UniversityFormDialog
+                institutionTypes={institutionTypes}
                 open
                 onOpenChange={(value) => {
                     if (!value) {

@@ -2,7 +2,9 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Requests\InstitutionTypeRules;
 use App\Models\Division;
+use App\Models\InstitutionType;
 use App\Models\StudyProgram;
 use App\Models\University;
 use App\Rules\InstitutionTypeChoice;
@@ -25,10 +27,10 @@ class LookupController extends Controller
      * field. Each suggestion carries its institution type so the forms can
      * label the identifier and the study program for it.
      *
-     * Public: also used on the login screen so interns can pick their
-     * university before authenticating. Only active universities are
-     * suggested; inactive ones stay available for existing intern records but
-     * cannot be picked for new entries.
+     * Only active universities are suggested; inactive ones stay available
+     * for existing intern records but cannot be picked for new entries. With
+     * uses_study_program=1 only institutions whose type uses study programs
+     * are suggested (the Program Studi/Jurusan form).
      */
     public function universities(Request $request): JsonResponse
     {
@@ -36,6 +38,10 @@ class LookupController extends Controller
 
         $universities = University::query()
             ->active()
+            ->when($request->boolean('uses_study_program'), fn ($query) => $query->whereIn(
+                'institution_type',
+                InstitutionType::query()->select('code')->where('uses_study_program', true)
+            ))
             ->search($term)
             ->orderBy('name')
             ->limit(self::LIMIT)
@@ -132,6 +138,28 @@ class LookupController extends Controller
             'name' => $university->name,
             'institution_type' => $university->institution_type,
         ], 201);
+    }
+
+    /**
+     * Quick-create an institution type (Jenis Institusi) from the "+" in the
+     * Institusi Pendidikan dialog. It is created active, with a code made
+     * from its name, and returned so the dialog can select it at once.
+     */
+    public function storeInstitutionType(Request $request): JsonResponse
+    {
+        $request->merge(InstitutionTypeRules::normalise($request->all(), creating: true));
+
+        $validated = $this->validateQuickCreate(
+            $request,
+            InstitutionTypeRules::rules(),
+            InstitutionTypeRules::messages(),
+        );
+
+        $type = InstitutionType::query()->create([...$validated, 'is_active' => true]);
+
+        return response()->json($type->only([
+            'id', 'code', 'name', 'identifier_label', 'uses_study_program', 'study_program_label', 'is_active', 'is_system',
+        ]), 201);
     }
 
     /**

@@ -1,14 +1,16 @@
 import AuthenticatedLayout from "@/Layouts/AuthenticatedLayout";
-import { Intern, InternProgram } from "@/types";
+import { InstitutionTypeOption, Intern, InternProgram } from "@/types";
 import { Head } from "@inertiajs/react";
 import InternForm from "./InternForm";
 
 export default function Edit({
     intern,
     programs,
+    institutionTypes,
 }: {
     intern: Intern;
     programs: InternProgram[];
+    institutionTypes: InstitutionTypeOption[];
 }) {
     return (
         <AuthenticatedLayout
@@ -21,7 +23,11 @@ export default function Edit({
             <Head title="Ubah Peserta Magang" />
 
             <div className="rounded-xl border border-outline-variant bg-white p-6 shadow-sm sm:p-8">
-                <InternForm programs={programs} intern={intern} />
+                <InternForm
+                    programs={programs}
+                    institutionTypes={institutionTypes}
+                    intern={intern}
+                />
             </div>
         </AuthenticatedLayout>
     );

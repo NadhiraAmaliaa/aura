@@ -24,20 +24,16 @@ class InstitutionTypeFactory extends Factory
             'name' => 'Jenis '.fake()->unique()->numberBetween(1, 999999),
             'identifier_label' => 'Nomor Peserta',
             'uses_study_program' => false,
-            'study_program_label' => null,
             'is_active' => true,
         ];
     }
 
     /**
-     * A type whose participants have a study program under the given name.
+     * A type whose participants have a study program ("Prodi/Jurusan").
      */
-    public function withStudyProgram(string $label = 'Bidang Pelatihan'): static
+    public function withStudyProgram(): static
     {
-        return $this->state(fn (): array => [
-            'uses_study_program' => true,
-            'study_program_label' => $label,
-        ]);
+        return $this->state(fn (): array => ['uses_study_program' => true]);
     }
 
     /**

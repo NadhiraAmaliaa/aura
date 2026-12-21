@@ -147,11 +147,29 @@ class InstitutionTypeMasterTest extends TestCase
         $this->assertSame('pekerja_casual', $casual->fresh()->code);
     }
 
-    public function test_a_type_without_study_programs_has_no_name_for_them(): void
+    public function test_only_the_built_in_types_name_their_study_programs(): void
     {
-        $type = InstitutionType::factory()->create(['uses_study_program' => false, 'study_program_label' => 'Bidang']);
+        // A given name is never stored for an administrator-made type.
+        $without = InstitutionType::factory()->create(['uses_study_program' => false, 'study_program_label' => 'Bidang']);
+        $with = InstitutionType::factory()->create(['uses_study_program' => true, 'study_program_label' => 'Bidang Pelatihan']);
+        $this->assertNull($without->fresh()->study_program_label);
+        $this->assertNull($with->fresh()->study_program_label);
 
-        $this->assertNull($type->fresh()->study_program_label);
+        // Such a type calls them "Prodi/Jurusan"; the built-in names stay.
+        $this->assertSame('Prodi/Jurusan', $with->studyProgramLabel());
+        $this->assertSame('Prodi/Jurusan', University::factory()->ofType($with)->create()->studyProgramLabel());
+        $this->assertSame('Program Studi', $this->system('perguruan_tinggi')->studyProgramLabel());
+        $this->assertSame('Jurusan', $this->system('sekolah')->studyProgramLabel());
+        $this->assertSame('Program Studi', University::factory()->create()->studyProgramLabel());
+        $this->assertSame('Jurusan', University::factory()->school()->create()->studyProgramLabel());
+
+        // A name stored earlier for such a type (written directly here) is
+        // ignored, and cleared on its next save.
+        DB::table('institution_types')->where('id', $with->id)->update(['study_program_label' => 'bidang']);
+        $this->assertSame('Prodi/Jurusan', $with->fresh()->studyProgramLabel());
+        $this->assertSame('Prodi/Jurusan', University::factory()->ofType($with->fresh())->create()->fresh()->studyProgramLabel());
+        $with->fresh()->update(['name' => 'Lembaga Pelatihan']);
+        $this->assertNull($with->fresh()->study_program_label);
     }
 
     public function test_the_built_in_types_never_change(): void
@@ -229,7 +247,7 @@ class InstitutionTypeMasterTest extends TestCase
 
     public function test_study_programs_alone_lock_the_setting(): void
     {
-        $type = InstitutionType::factory()->withStudyProgram('Bidang Pelatihan')->create();
+        $type = InstitutionType::factory()->withStudyProgram()->create();
         $institution = University::factory()->ofType($type)->create();
         StudyProgram::factory()->create(['university_id' => $institution->id]);
 
@@ -240,11 +258,10 @@ class InstitutionTypeMasterTest extends TestCase
             self::STUDY_PROGRAM_LOCKED,
         );
         $this->assertTrue($type->fresh()->uses_study_program);
-        $this->assertSame('Bidang Pelatihan', $type->fresh()->study_program_label);
 
-        // Its name for study programs still changes.
-        $type->fresh()->update(['study_program_label' => 'Kejuruan']);
-        $this->assertSame('Kejuruan', $type->fresh()->study_program_label);
+        // Its name and identifier's name still change.
+        $type->fresh()->update(['name' => 'Lembaga Pelatihan', 'identifier_label' => 'Nomor Registrasi']);
+        $this->assertSame('Nomor Registrasi', $type->fresh()->identifier_label);
     }
 
     public function test_a_type_in_use_cannot_be_deleted_but_can_be_deactivated(): void

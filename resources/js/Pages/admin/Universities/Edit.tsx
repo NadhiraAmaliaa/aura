@@ -1,12 +1,18 @@
 import AuthenticatedLayout from "@/Layouts/AuthenticatedLayout";
-import { University } from "@/types";
+import { InstitutionTypeOption, University } from "@/types";
 import { Head, router } from "@inertiajs/react";
 import UniversityFormDialog from "./Partials/UniversityFormDialog";
 
 /**
  * Standalone edit route. Reuses the index dialog so the route stays functional.
  */
-export default function Edit({ university }: { university: University }) {
+export default function Edit({
+    university,
+    institutionTypes,
+}: {
+    university: University;
+    institutionTypes: InstitutionTypeOption[];
+}) {
     const backToIndex = () => router.visit(route("admin.universities.index"));
 
     return (
@@ -20,6 +26,7 @@ export default function Edit({ university }: { university: University }) {
             <Head title="Ubah Institusi Pendidikan" />
 
             <UniversityFormDialog
+                institutionTypes={institutionTypes}
                 university={university}
                 open
                 onOpenChange={(value) => {

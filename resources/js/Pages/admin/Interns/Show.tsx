@@ -1,10 +1,11 @@
 import StatusBadge from "@/Components/admin/StatusBadge";
 import {
     formatDate,
-    identifierLabel,
+    identifierLabelOf,
     internStatusBadgeTone,
     internStatusLabels,
-    studyProgramLabel,
+    studyProgramLabelOf,
+    usesStudyProgram,
 } from "@/lib/labels";
 import AuthenticatedLayout from "@/Layouts/AuthenticatedLayout";
 import { Intern, PageProps } from "@/types";
@@ -27,7 +28,9 @@ export default function Show({ intern }: { intern: Intern }) {
         intern.start_date && intern.end_date
             ? `${formatDate(intern.start_date)} - ${formatDate(intern.end_date)}`
             : "-";
-    const institutionType = intern.university_ref?.institution_type;
+    // The institution's type names the identifier and the study program; a
+    // type without study programs has no such row.
+    const institutionType = intern.university_ref?.type ?? null;
 
     return (
         <AuthenticatedLayout
@@ -72,7 +75,7 @@ export default function Show({ intern }: { intern: Intern }) {
                     <dl className="divide-y divide-outline-variant">
                         <Row label="Nama" value={intern.user?.name} />
                         <Row
-                            label={identifierLabel(institutionType)}
+                            label={identifierLabelOf(institutionType)}
                             value={intern.nim}
                         />
                         <Row label="Email" value={intern.user?.email} />
@@ -93,10 +96,12 @@ export default function Show({ intern }: { intern: Intern }) {
                             label="Institusi Pendidikan"
                             value={intern.university_ref?.name ?? intern.university}
                         />
-                        <Row
-                            label={studyProgramLabel(institutionType)}
-                            value={intern.study_program?.name ?? intern.major}
-                        />
+                        {usesStudyProgram(institutionType) && (
+                            <Row
+                                label={studyProgramLabelOf(institutionType)}
+                                value={intern.study_program?.name ?? intern.major}
+                            />
+                        )}
                         <Row
                             label="Divisi"
                             value={intern.division_ref?.name ?? intern.division}

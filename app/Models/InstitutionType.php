@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Exceptions\InstitutionTypeLockedException;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -13,10 +14,12 @@ use Illuminate\Support\Str;
  * Jenis Institusi: the kind of an education institution (Institusi
  * Pendidikan).
  *
- * A type names its participants' identifier (NIM, NISN, Nomor Pekerja, ...),
- * and says whether they have a study program (Program Studi/Jurusan) and what
- * it is called. An institution refers to its type by the type's code, in
- * universities.institution_type.
+ * A type names its participants' identifier (NIM, NISN, Nomor Pekerja, ...)
+ * and says whether they have a study program. The study program keeps the
+ * built-in names, Program Studi at a Perguruan Tinggi and Jurusan at a
+ * Sekolah; any other type that uses study programs calls it "Prodi/Jurusan"
+ * (only the identifier's name is set by administrators). An institution
+ * refers to its type by the type's code, in universities.institution_type.
  *
  * Perguruan Tinggi and Sekolah are built in (is_system) and never change: the
  * NISN rule (exactly ten digits) belongs to Sekolah, and the education data
@@ -53,6 +56,12 @@ class InstitutionType extends Model
      * participants of several types are shown together.
      */
     public const GENERIC_STUDY_PROGRAM_LABEL = 'Program Studi/Jurusan';
+
+    /**
+     * The study program's name at an administrator-made type that uses
+     * study programs. Only the built-in types store a name of their own.
+     */
+    public const CUSTOM_STUDY_PROGRAM_LABEL = 'Prodi/Jurusan';
 
     /**
      * universities.institution_type is nvarchar(20).
@@ -117,9 +126,10 @@ class InstitutionType extends Model
             $type->code = static::generateCode((string) $type->name);
         });
 
-        // A type without study programs has no name for them either.
+        // Only the built-in types name their study programs (Program Studi,
+        // Jurusan); every other type uses the generic name, so stores none.
         static::saving(function (InstitutionType $type): void {
-            if (! $type->uses_study_program) {
+            if (! $type->is_system) {
                 $type->study_program_label = null;
             }
         });
@@ -161,6 +171,20 @@ class InstitutionType extends Model
     }
 
     /**
+     * Every type, in display order, with what the admin forms need: the
+     * institution forms offer the active ones (and keep an institution's
+     * current one), the participant form names its fields after them.
+     *
+     * @return Collection<int, InstitutionType>
+     */
+    public static function formOptions(): Collection
+    {
+        return static::query()
+            ->ordered()
+            ->get(['id', 'code', 'name', 'identifier_label', 'uses_study_program', 'study_program_label', 'is_active', 'is_system']);
+    }
+
+    /**
      * The institutions of this type.
      *
      * @return HasMany<University, $this>
@@ -177,6 +201,18 @@ class InstitutionType extends Model
     public function isSchool(): bool
     {
         return $this->code === self::CODE_SEKOLAH;
+    }
+
+    /**
+     * The name of this type's study programs: Program Studi or Jurusan for
+     * the built-in types, "Prodi/Jurusan" for any other. A name stored for
+     * another type (made before study program names were fixed) is ignored.
+     */
+    public function studyProgramLabel(): string
+    {
+        return $this->is_system && $this->study_program_label !== null
+            ? $this->study_program_label
+            : self::CUSTOM_STUDY_PROGRAM_LABEL;
     }
 
     /**

@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\StoreInternRequest;
 use App\Http\Requests\UpdateInternRequest;
 use App\Models\Division;
+use App\Models\InstitutionType;
 use App\Models\Intern;
 use App\Models\InternProgram;
 use App\Models\StudyProgram;
@@ -123,6 +124,7 @@ class InternController extends Controller
     {
         return Inertia::render('admin/Interns/Create', [
             'programs' => InternProgram::orderBy('name')->get(['id', 'name']),
+            'institutionTypes' => InstitutionType::formOptions(),
         ]);
     }
 
@@ -159,7 +161,8 @@ class InternController extends Controller
             abort(403, 'Unauthorized.');
         }
 
-        $intern->load(['user', 'internProgram', 'universityRef', 'studyProgram', 'divisionRef']);
+        // The institution's type names the identifier and the study program.
+        $intern->load(['user', 'internProgram', 'universityRef.type', 'studyProgram', 'divisionRef']);
 
         return Inertia::render('admin/Interns/Show', [
             'intern' => $intern,
@@ -176,6 +179,7 @@ class InternController extends Controller
         return Inertia::render('admin/Interns/Edit', [
             'intern' => $intern,
             'programs' => InternProgram::orderBy('name')->get(['id', 'name']),
+            'institutionTypes' => InstitutionType::formOptions(),
         ]);
     }
 

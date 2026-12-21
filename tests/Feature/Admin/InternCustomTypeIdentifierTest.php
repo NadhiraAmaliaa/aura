@@ -19,7 +19,8 @@ use Tests\TestCase;
  * text of at most 50 characters, kept as typed (leading zeros included) and
  * unique within the institution, archived participants included. Only the
  * built-in Sekolah requires ten digits. Without study programs the field is
- * left out and none is stored; with them, the type's name for them is used.
+ * left out and none is stored; with them it is required and called
+ * "Prodi/Jurusan".
  */
 class InternCustomTypeIdentifierTest extends TestCase
 {
@@ -53,7 +54,7 @@ class InternCustomTypeIdentifierTest extends TestCase
         $this->casual = University::factory()->ofType($casualType)->create(['name' => 'Pekerja Casual Regional I']);
 
         $trainingType = InstitutionType::factory()
-            ->withStudyProgram('Bidang Pelatihan')
+            ->withStudyProgram()
             ->create(['name' => 'Lembaga Pelatihan', 'identifier_label' => 'Nomor Registrasi']);
         $this->training = University::factory()->ofType($trainingType)->create(['name' => 'Balai Latihan Kerja']);
         $this->trainingProgram = StudyProgram::factory()->create(['university_id' => $this->training->id, 'name' => 'Mekanisasi Pertanian']);
@@ -187,10 +188,10 @@ class InternCustomTypeIdentifierTest extends TestCase
     public function test_a_custom_type_with_study_programs_requires_one_of_its_own(): void
     {
         $this->store($this->payload($this->training, ['nim' => 'REG-1']))
-            ->assertSessionHasErrors(['study_program_id' => 'The bidang pelatihan field is required.']);
+            ->assertSessionHasErrors(['study_program_id' => 'The prodi/jurusan field is required.']);
 
         $this->store($this->payload($this->training, ['nim' => 'REG-1', 'study_program_id' => $this->universityProgram->id]))
-            ->assertSessionHasErrors(['study_program_id' => 'Bidang pelatihan tidak valid untuk institusi pendidikan yang dipilih.']);
+            ->assertSessionHasErrors(['study_program_id' => 'Prodi/jurusan tidak valid untuk institusi pendidikan yang dipilih.']);
 
         $this->store($this->payload($this->training, ['nim' => '', 'study_program_id' => $this->trainingProgram->id]))
             ->assertSessionHasErrors(['nim' => 'The Nomor Registrasi field is required.']);

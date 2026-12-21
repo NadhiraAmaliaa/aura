@@ -109,13 +109,13 @@ class University extends Model
     }
 
     /**
-     * The name of a study program at this institution, as its type sets it
-     * (Program Studi, Jurusan, ...); "Program Studi/Jurusan" for an unknown
-     * type or one without study programs.
+     * The name of a study program at this institution: Program Studi at a
+     * Perguruan Tinggi, Jurusan at a Sekolah, "Prodi/Jurusan" at any other
+     * type; "Program Studi/Jurusan" for an unknown type.
      */
     public function studyProgramLabel(): string
     {
-        return $this->type?->study_program_label ?? InstitutionType::GENERIC_STUDY_PROGRAM_LABEL;
+        return $this->type?->studyProgramLabel() ?? InstitutionType::GENERIC_STUDY_PROGRAM_LABEL;
     }
 
     /**

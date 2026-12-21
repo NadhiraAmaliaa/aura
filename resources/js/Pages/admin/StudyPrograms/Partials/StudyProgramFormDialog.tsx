@@ -4,6 +4,7 @@ import FormDialog from "@/Components/admin/FormDialog";
 import InputError from "@/Components/InputError";
 import InputLabel from "@/Components/InputLabel";
 import TextInput from "@/Components/TextInput";
+import { HIGHER_EDUCATION_TYPE, SCHOOL_TYPE } from "@/lib/labels";
 import { InstitutionType, StudyProgram, University } from "@/types";
 import { useForm } from "@inertiajs/react";
 import { FormEventHandler, useEffect, useState } from "react";
@@ -28,12 +29,16 @@ function initialData(
     };
 }
 
-// Jenjang stays free text; the hint suggests the usual levels for the selected
-// institution type.
+// Jenjang stays free text; the hint suggests the usual levels for the
+// built-in types. Other types get no example.
 function levelLabel(type: InstitutionType | null): string {
-    return type === "sekolah"
-        ? "Jenjang (opsional, mis. SMK, MAK)"
-        : "Jenjang (opsional, mis. D-III, S1)";
+    if (type === SCHOOL_TYPE) {
+        return "Jenjang (opsional, mis. SMK, MAK)";
+    }
+
+    return type === HIGHER_EDUCATION_TYPE || type === null
+        ? "Jenjang (opsional, mis. D-III, S1)"
+        : "Jenjang (opsional)";
 }
 
 export default function StudyProgramFormDialog({
@@ -116,6 +121,8 @@ export default function StudyProgramFormDialog({
                     <Autocomplete
                         id="university_id"
                         url={route("lookup.universities")}
+                        // Only institutions whose type uses study programs.
+                        params={{ uses_study_program: 1 }}
                         value={data.university_id}
                         displayValue={universityDisplay}
                         placeholder="Cari institusi pendidikan..."

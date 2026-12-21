@@ -59,3 +59,56 @@ export async function postJson(
         return null;
     }
 }
+
+/**
+ * The outcome of postJsonForm: the created record, or the validation errors
+ * by field (the first message of each), or a general failure message.
+ */
+export type JsonFormResult<T> =
+    | { ok: true; data: T }
+    | { ok: false; errors: Record<string, string>; message: string };
+
+/**
+ * POST a JSON payload for a form that shows its own errors: unlike postJson,
+ * nothing is alerted; a 422 answer comes back as errors by field.
+ */
+export async function postJsonForm<T>(
+    url: string,
+    body: Record<string, unknown>,
+): Promise<JsonFormResult<T>> {
+    const failure = "Gagal menyimpan. Periksa koneksi lalu coba lagi.";
+
+    try {
+        const response = await fetch(url, {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json",
+                Accept: "application/json",
+                "X-XSRF-TOKEN": getCookie("XSRF-TOKEN") ?? "",
+            },
+            credentials: "same-origin",
+            body: JSON.stringify(body),
+        });
+
+        if (response.ok) {
+            return { ok: true, data: (await response.json()) as T };
+        }
+
+        if (response.status === 422) {
+            const data = await response.json();
+            const errors: Record<string, string> = {};
+
+            for (const [field, messages] of Object.entries(
+                (data?.errors ?? {}) as Record<string, string[]>,
+            )) {
+                errors[field] = messages[0];
+            }
+
+            return { ok: false, errors, message: data?.message ?? failure };
+        }
+
+        return { ok: false, errors: {}, message: failure };
+    } catch {
+        return { ok: false, errors: {}, message: failure };
+    }
+}
