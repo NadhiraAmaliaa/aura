@@ -165,7 +165,7 @@ class AuthController extends Controller
     protected function loadInternProfile(User $user): User
     {
         return $user->loadMissing([
-            'intern.universityRef',
+            'intern.universityRef.type',
             'intern.studyProgram',
             'intern.divisionRef',
             'intern.internProgram',

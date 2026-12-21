@@ -23,6 +23,10 @@ class UniversityController extends Controller
      * that was later deactivated, and they must still be able to log in.
      * Results are ordered alphabetically by name and use the query builder
      * only (no raw SQL) so the endpoint stays portable.
+     *
+     * Each institution also gives the name of its participants' identifier
+     * (additive: NIM, NISN, or the name an administrator set for its type),
+     * so the app can name the login field once an institution is chosen.
      */
     public function index(): JsonResponse
     {
@@ -30,13 +34,15 @@ class UniversityController extends Controller
             ->whereHas('interns', function ($query): void {
                 $query->canAccessPortalOn();
             })
+            ->with('type')
             ->orderBy('name')
-            ->get(['id', 'name']);
+            ->get(['id', 'name', 'institution_type']);
 
         return response()->json(
             $universities->map(fn (University $university): array => [
                 'id' => $university->id,
                 'name' => $university->name,
+                'identifier_label' => $university->identifierLabel(),
             ])
         );
     }

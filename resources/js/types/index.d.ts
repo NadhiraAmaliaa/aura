@@ -234,6 +234,8 @@ export interface AttendanceReportLateArrivalNotice {
     submitted_at: string | null;
     has_attachment: boolean;
     attachment_name: string | null;
+    /** The participant's identifier as their institution type names it. */
+    identifier_label: string;
 }
 
 export interface AttendanceReportSummary {

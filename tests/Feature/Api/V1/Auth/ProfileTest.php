@@ -85,11 +85,16 @@ class ProfileTest extends TestCase
         $data = $this->getJson('/api/v1/auth/me')->assertOk()->json('data');
 
         $this->assertSame(['id', 'name', 'email', 'avatar_url', 'role', 'is_active', 'intern'], array_keys($data));
+        // The institution's labels come last, after every earlier field.
         $this->assertSame([
             'id', 'nim', 'phone', 'status', 'university', 'institution_type', 'major',
             'program', 'division', 'start_date', 'end_date', 'division_id',
+            'identifier_label', 'uses_study_program', 'study_program_label',
         ], array_keys($data['intern']));
         $this->assertSame(University::TYPE_PERGURUAN_TINGGI, $data['intern']['institution_type']);
+        $this->assertSame('NIM', $data['intern']['identifier_label']);
+        $this->assertTrue($data['intern']['uses_study_program']);
+        $this->assertSame('Program Studi', $data['intern']['study_program_label']);
     }
 
     public function test_a_school_students_profile_and_login_report_the_institution_type(): void

@@ -6,7 +6,7 @@ import PrimaryButton from "@/Components/PrimaryButton";
 import TextareaInput from "@/Components/TextareaInput";
 import {
     formatDate,
-    identifierLabel,
+    identifierLabelOf,
     leaveStatusLabels,
     leaveTypeLabels,
 } from "@/lib/labels";
@@ -96,9 +96,9 @@ export default function Show({ leaveRequest }: { leaveRequest: LeaveRequest }) {
                             </div>
                             <Row label="Nama" value={leaveRequest.user?.name} />
                             <Row
-                                label={identifierLabel(
+                                label={identifierLabelOf(
                                     leaveRequest.user?.intern?.university_ref
-                                        ?.institution_type,
+                                        ?.type,
                                 )}
                                 value={leaveRequest.user?.intern?.nim ?? "-"}
                             />

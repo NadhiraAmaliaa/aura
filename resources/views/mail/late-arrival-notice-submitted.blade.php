@@ -45,7 +45,7 @@
                     <td>{{ $notice->user?->name ?? '-' }}</td>
                 </tr>
                 <tr>
-                    <td class="label">NIM/NISN</td>
+                    <td class="label">{{ $intern?->universityRef?->identifierLabel() ?? 'Nomor Identitas' }}</td>
                     <td>{{ $intern?->nim ?? '-' }}</td>
                 </tr>
                 <tr>

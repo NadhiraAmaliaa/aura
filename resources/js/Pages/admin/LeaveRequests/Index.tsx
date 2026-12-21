@@ -156,7 +156,8 @@ export default function Index({
             ),
         },
         {
-            header: "NIM/NISN",
+            // Participants of every institution type: the generic name.
+            header: "Nomor Identitas",
             cell: (leave) => (
                 <span className="font-mono text-sm text-on-surface-variant">
                     {leave.user?.intern?.nim ?? "-"}
@@ -255,7 +256,7 @@ export default function Index({
                 }
             >
                 <FilterField
-                    label="Cari nomor / nama / NIM/NISN"
+                    label="Cari nomor / nama / nomor identitas"
                     htmlFor="search"
                 >
                     <input

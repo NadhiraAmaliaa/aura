@@ -180,6 +180,8 @@ class AttendanceReportLateArrivalTest extends TestCase
             'submitted_at' => '16-11-2026 07:40:00',
             'has_attachment' => true,
             'attachment_name' => 'surat.pdf',
+            // Andi studies at a Perguruan Tinggi.
+            'identifier_label' => 'NIM',
         ], $row['late_arrival_notice']);
 
         // The attendance itself reads exactly as without a notice.
@@ -290,7 +292,7 @@ class AttendanceReportLateArrivalTest extends TestCase
         // Header => how the export renders the report row (empty cells read back as null).
         $text = fn ($value): ?string => $value === null || $value === '' ? null : (string) $value;
         $expected = fn (array $row): array => [
-            'NIM/NISN' => $row['nim'],
+            'Nomor Identitas' => $row['nim'],
             'Nama' => $row['nama'],
             'Tanggal' => $row['tanggal'],
             'Program Magang' => $row['program'],

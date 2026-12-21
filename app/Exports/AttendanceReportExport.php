@@ -36,7 +36,7 @@ class AttendanceReportExport extends DefaultValueBinder implements FromArray, Wi
     /** ARGB colour taken directly from the company reference file. */
     private const HEADER_FILL = 'FF4285F4';
 
-    /** Column holding the NIM/NISN, which must stay text (NISN leading zeros). */
+    /** Column holding the identifier (Nomor Identitas), kept as text so leading zeros stay. */
     private const NIM_COLUMN = 'B';
 
     /**
@@ -44,7 +44,7 @@ class AttendanceReportExport extends DefaultValueBinder implements FromArray, Wi
      * this list, so it always ends at the last exported column.
      */
     private const HEADINGS = [
-        'No', 'NIM/NISN', 'Nama', 'Tanggal',
+        'No', 'Nomor Identitas', 'Nama', 'Tanggal',
         'Program Magang', 'Divisi', 'Hari', 'Hari Kerja',
         'Jenis Absen', 'Keterangan',
         'Check In Skedul', 'Check In',
@@ -107,8 +107,8 @@ class AttendanceReportExport extends DefaultValueBinder implements FromArray, Wi
     }
 
     /**
-     * Store NIM/NISN values as text so leading zeros survive; every other cell
-     * keeps the default type detection.
+     * Store identifiers (Nomor Identitas) as text so leading zeros survive;
+     * every other cell keeps the default type detection.
      *
      * @param  mixed  $value
      */

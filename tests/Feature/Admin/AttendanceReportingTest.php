@@ -32,7 +32,7 @@ class AttendanceReportingTest extends TestCase
     use RefreshDatabase;
 
     private const EXPORT_HEADINGS = [
-        'No', 'NIM/NISN', 'Nama', 'Tanggal', 'Program Magang', 'Divisi', 'Hari', 'Hari Kerja',
+        'No', 'Nomor Identitas', 'Nama', 'Tanggal', 'Program Magang', 'Divisi', 'Hari', 'Hari Kerja',
         'Jenis Absen', 'Keterangan', 'Check In Skedul', 'Check In', 'Check In Lat', 'Check In Long',
         'Check Out Skedul', 'Check Out', 'Check Out Lat', 'Check Out Long',
         'Jam Bekerja', 'Jarak', 'Status Kedatangan', 'Status Kepulangan', 'Keterlambatan',
@@ -236,7 +236,7 @@ class AttendanceReportingTest extends TestCase
         $this->assertEquals(4, $sheet->getColumnDimension('A')->getWidth());
     }
 
-    public function test_export_keeps_a_school_students_nisn_as_text_under_the_nim_nisn_header(): void
+    public function test_export_keeps_a_school_students_nisn_as_text_under_the_nomor_identitas_header(): void
     {
         $student = $this->internNamed('Citra', $this->divisionA, '0012345678');
         $student->update(['university_id' => University::factory()->school()->create()->id]);
@@ -248,7 +248,7 @@ class AttendanceReportingTest extends TestCase
         $range = ['start_date' => '2026-07-06', 'end_date' => '2026-07-07'];
         $sheet = $this->exportSheet($this->admin(), $range);
 
-        $this->assertSame('NIM/NISN', $sheet->getCell('B1')->getValue());
+        $this->assertSame('Nomor Identitas', $sheet->getCell('B1')->getValue());
         $this->assertSame('W', $sheet->getHighestColumn());
         $this->assertSame('Citra', $sheet->getCell('C2')->getValue());
         $this->assertSame('0012345678', $sheet->getCell('B2')->getValue());

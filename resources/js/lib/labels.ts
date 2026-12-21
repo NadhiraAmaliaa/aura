@@ -73,24 +73,6 @@ export function usesStudyProgram(type?: InstitutionTypeOption | null): boolean {
     return type?.uses_study_program ?? true;
 }
 
-// Code-only names for pages that do not load the type yet (the leave request
-// details); they move to the type's own names with the outputs.
-export function identifierLabel(type?: InstitutionType | null): string {
-    if (type === "sekolah") {
-        return "NISN";
-    }
-
-    return type === "perguruan_tinggi" ? "NIM" : "NIM/NISN";
-}
-
-export function studyProgramLabel(type?: InstitutionType | null): string {
-    if (type === "sekolah") {
-        return "Jurusan";
-    }
-
-    return type === "perguruan_tinggi" ? "Program Studi" : "Program Studi/Jurusan";
-}
-
 export const dayOfWeekLabels: Record<number, string> = {
     1: "Senin",
     2: "Selasa",
