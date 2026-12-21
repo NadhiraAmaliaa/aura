@@ -44,7 +44,9 @@ export default function LateArrivalNoticeDialog({
                 if (!open) onClose();
             }}
         >
-            <DialogContent className="sm:max-w-lg">
+            {/* Never taller than the viewport: the header and footer stay put
+                and only the details between them scroll, when they must. */}
+            <DialogContent className="max-h-[calc(100dvh-2rem)] grid-rows-[auto_minmax(0,1fr)_auto] sm:max-w-lg">
                 {row && notice && (
                     <>
                         <DialogHeader>
@@ -55,7 +57,7 @@ export default function LateArrivalNoticeDialog({
                             </DialogDescription>
                         </DialogHeader>
 
-                        <dl className="divide-y divide-outline-variant">
+                        <dl className="-mx-6 divide-y divide-outline-variant overflow-y-auto px-6">
                             <div className="mb-1 rounded-lg border-l-4 border-primary bg-primary/5 px-4 py-3">
                                 <div className="grid grid-cols-3 gap-4">
                                     <dt className="text-xs font-semibold uppercase tracking-wider text-primary">
