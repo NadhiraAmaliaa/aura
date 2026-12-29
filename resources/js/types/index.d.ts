@@ -63,12 +63,32 @@ export interface InternProgram {
     description?: string | null;
 }
 
-export type InstitutionType = "perguruan_tinggi" | "sekolah";
+/**
+ * An institution type's code (universities.institution_type): the built-in
+ * "perguruan_tinggi" and "sekolah", or one made by an administrator.
+ */
+export type InstitutionType = string;
+
+/**
+ * A Jenis Institusi as the admin forms receive it.
+ */
+export interface InstitutionTypeOption {
+    id: number;
+    code: InstitutionType;
+    name: string;
+    identifier_label: string;
+    uses_study_program: boolean;
+    study_program_label: string | null;
+    is_active: boolean;
+    is_system: boolean;
+}
 
 export interface University {
     id: number;
     name: string;
     institution_type?: InstitutionType;
+    /** The institution's type, where the page loads it. */
+    type?: InstitutionTypeOption | null;
     lldikti?: string | null;
     is_active?: boolean;
     /** Interns using the institution, archived included (edit page only). */
@@ -214,6 +234,8 @@ export interface AttendanceReportLateArrivalNotice {
     submitted_at: string | null;
     has_attachment: boolean;
     attachment_name: string | null;
+    /** The participant's identifier as their institution type names it. */
+    identifier_label: string;
 }
 
 export interface AttendanceReportSummary {

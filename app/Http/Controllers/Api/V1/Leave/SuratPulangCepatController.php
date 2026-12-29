@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api\V1\Leave;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\StoreSuratPulangCepatRequest;
+use App\Models\InstitutionType;
 use App\Models\User;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Support\Carbon;
@@ -25,7 +26,7 @@ class SuratPulangCepatController extends Controller
         $user = $request->user();
         $user->loadMissing([
             'intern.internProgram',
-            'intern.universityRef',
+            'intern.universityRef.type',
             'intern.studyProgram',
             'intern.divisionRef',
         ]);
@@ -43,11 +44,14 @@ class SuratPulangCepatController extends Controller
             'division' => $intern?->divisionRef?->name ?? $intern?->division ?? '-',
         ];
 
-        // The identifier and study program are named after the intern's
-        // institution: NIM and Program Studi, or NISN and Jurusan at a school.
+        // The identifier is named by the intern's institution type (NIM, NISN
+        // or the name an administrator set); the study program is Program
+        // Studi, Jurusan or Prodi/Jurusan, and its row is left out for a type
+        // without study programs.
         $labels = [
-            'identifier' => $intern?->universityRef?->identifierLabel() ?? 'NIM/NISN',
-            'studyProgram' => $intern?->universityRef?->studyProgramLabel() ?? 'Program Studi/Jurusan',
+            'identifier' => $intern?->universityRef?->identifierLabel() ?? InstitutionType::GENERIC_IDENTIFIER_LABEL,
+            'studyProgram' => $intern?->universityRef?->studyProgramLabel() ?? InstitutionType::GENERIC_STUDY_PROGRAM_LABEL,
+            'usesStudyProgram' => $intern?->universityRef?->usesStudyProgram() ?? true,
         ];
 
         // The intern's mentor is the active supervisor of their division (the

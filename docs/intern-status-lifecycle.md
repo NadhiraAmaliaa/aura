@@ -143,10 +143,11 @@ The leave pages and the leave request PDF reach the intern through the user's
 intern profile (`User::intern()`), which leaves archived interns out. For a
 leave request of an archived intern:
 
-- the list and the detail page show "-" for NIM/NISN, program and division
-  (the detail labels it "NIM/NISN", as the institution type is not known), and
-  the PDF shows "-" for NIM/NISN, Program Magang and Divisi;
-- searching by NIM/NISN and the administrator's division filter no longer find the
+- the list and the detail page show "-" for the identifier, program and
+  division (the detail labels it "Nomor Identitas", as the institution type is
+  not known), and the PDF shows "-" for the identifier, Program Magang and
+  Divisi;
+- searching by identifier and the administrator's division filter no longer find the
   request (searching by name or request number still does);
 - a Mentor no longer sees it in the list and gets `403` on the detail page and
   the PDF;

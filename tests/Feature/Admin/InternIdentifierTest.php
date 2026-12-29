@@ -212,12 +212,12 @@ class InternIdentifierTest extends TestCase
         $this->assertSame($this->university->id, $intern->fresh()->university_id);
     }
 
-    public function test_without_an_institution_the_messages_name_both_identifiers(): void
+    public function test_without_an_institution_the_messages_use_the_generic_identifier_name(): void
     {
         $this->store($this->payload($this->school, $this->major, ['university_id' => '', 'nim' => '', 'study_program_id' => '']))
             ->assertSessionHasErrors([
                 'university_id' => 'The institusi pendidikan field is required.',
-                'nim' => 'The NIM/NISN field is required.',
+                'nim' => 'The Nomor Identitas field is required.',
                 'study_program_id' => 'The program studi/jurusan field is required.',
             ]);
 

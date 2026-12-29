@@ -8,7 +8,7 @@ import {
     DialogHeader,
     DialogTitle,
 } from "@/Components/ui/dialog";
-import { formatDate } from "@/lib/labels";
+import { formatDate, GENERIC_IDENTIFIER_LABEL } from "@/lib/labels";
 import { AttendanceReportRow } from "@/types";
 import { ReactNode } from "react";
 
@@ -69,7 +69,13 @@ export default function LateArrivalNoticeDialog({
                                 </div>
                             </div>
                             <Row label="Nama" value={row.nama ?? "-"} />
-                            <Row label="NIM/NISN" value={row.nim ?? "-"} />
+                            <Row
+                                label={
+                                    notice.identifier_label ||
+                                    GENERIC_IDENTIFIER_LABEL
+                                }
+                                value={row.nim ?? "-"}
+                            />
                             <Row label="Divisi" value={row.divisi ?? "-"} />
                             <Row label="Tanggal" value={formatDate(row.tanggal)} />
                             <Row

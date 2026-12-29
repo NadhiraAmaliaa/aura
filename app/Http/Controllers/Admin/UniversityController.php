@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\StoreUniversityRequest;
 use App\Http\Requests\UpdateUniversityRequest;
+use App\Models\InstitutionType;
 use App\Models\University;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -30,7 +31,8 @@ class UniversityController extends Controller
         $status = (string) $request->query('status', '');
         $type = (string) $request->query('type', '');
 
-        if (! in_array($type, University::TYPES, true)) {
+        // An unknown type is ignored rather than hiding everything.
+        if ($type !== '' && InstitutionType::query()->where('code', $type)->value('code') !== $type) {
             $type = '';
         }
 
@@ -47,6 +49,7 @@ class UniversityController extends Controller
 
         return Inertia::render('admin/Universities/Index', [
             'universities' => $universities,
+            'institutionTypes' => InstitutionType::formOptions(),
             'filters' => [
                 'search' => $search,
                 'status' => $status,
@@ -60,7 +63,9 @@ class UniversityController extends Controller
      */
     public function create(): Response
     {
-        return Inertia::render('admin/Universities/Create');
+        return Inertia::render('admin/Universities/Create', [
+            'institutionTypes' => InstitutionType::formOptions(),
+        ]);
     }
 
     /**
@@ -87,6 +92,7 @@ class UniversityController extends Controller
 
         return Inertia::render('admin/Universities/Edit', [
             'university' => $university,
+            'institutionTypes' => InstitutionType::formOptions(),
         ]);
     }
 

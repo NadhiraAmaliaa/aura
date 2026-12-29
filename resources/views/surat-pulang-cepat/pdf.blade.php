@@ -80,10 +80,12 @@
             <td class="label">Institusi Pendidikan</td><td class="colon">:</td>
             <td>{{ $identity['university'] }}</td>
         </tr>
+        @if ($labels['usesStudyProgram'])
         <tr>
             <td class="label">{{ $labels['studyProgram'] }}</td><td class="colon">:</td>
             <td>{{ $identity['major'] }}</td>
         </tr>
+        @endif
         <tr>
             <td class="label">Divisi</td><td class="colon">:</td>
             <td>{{ $identity['division'] }}</td>

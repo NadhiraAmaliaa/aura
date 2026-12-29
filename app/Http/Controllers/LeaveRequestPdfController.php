@@ -40,8 +40,8 @@ class LeaveRequestPdfController extends Controller
 
         abort_unless($leaveRequest->status === 'approved', Response::HTTP_FORBIDDEN);
 
-        // The institution names the identifier (NIM or NISN) on the letter.
-        $leaveRequest->load(['user.intern.internProgram', 'user.intern.universityRef', 'approver']);
+        // The institution's type names the identifier on the letter.
+        $leaveRequest->load(['user.intern.internProgram', 'user.intern.universityRef.type', 'approver']);
 
         // Render plain-text signature QR codes (full names only). These are a
         // visual stand-in for handwritten signatures — no verification URL.

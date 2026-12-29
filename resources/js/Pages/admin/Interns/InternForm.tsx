@@ -10,11 +10,18 @@ import SelectInput from "@/Components/SelectInput";
 import TextInput from "@/Components/TextInput";
 import { postJson } from "@/lib/http";
 import {
-    identifierLabel,
-    institutionTypeLabels,
-    studyProgramLabel,
+    findInstitutionType,
+    identifierLabelOf,
+    SCHOOL_TYPE,
+    studyProgramLabelOf,
+    usesStudyProgram,
 } from "@/lib/labels";
-import { InstitutionType, Intern, InternProgram } from "@/types";
+import {
+    InstitutionType,
+    InstitutionTypeOption,
+    Intern,
+    InternProgram,
+} from "@/types";
 import { Link, useForm } from "@inertiajs/react";
 import { FormEventHandler, useRef, useState } from "react";
 
@@ -34,9 +41,11 @@ interface InternFormData {
 
 export default function InternForm({
     programs,
+    institutionTypes,
     intern,
 }: {
     programs: InternProgram[];
+    institutionTypes: InstitutionTypeOption[];
     intern?: Intern;
 }) {
     const isEdit = Boolean(intern);
@@ -71,16 +80,19 @@ export default function InternForm({
         effectiveEndDate !== "" &&
         effectiveEndDate < effectiveStartDate;
 
-    // The selected institution's type names the identifier (NIM or NISN) and
-    // the study program (Program Studi or Jurusan) and sets the identifier
-    // rules; without an institution both names are shown.
+    // The selected institution's type (Jenis Institusi) names the identifier
+    // and the study program, says whether there is a study program at all,
+    // and sets the identifier rules (ten digits at a Sekolah). Without an
+    // institution the generic names are shown.
     const [institutionType, setInstitutionType] =
         useState<InstitutionType | null>(
             intern?.university_ref?.institution_type ?? null,
         );
-    const isSchool = institutionType === "sekolah";
-    const identifier = identifierLabel(institutionType);
-    const programLabel = studyProgramLabel(institutionType);
+    const selectedType = findInstitutionType(institutionTypes, institutionType);
+    const isSchool = institutionType === SCHOOL_TYPE;
+    const identifier = identifierLabelOf(selectedType);
+    const showsStudyProgram = usesStudyProgram(selectedType);
+    const programLabel = studyProgramLabelOf(selectedType);
     const programNoun = programLabel.toLowerCase();
 
     // Display names for the autocomplete fields when editing. The relation
@@ -103,9 +115,14 @@ export default function InternForm({
             university_id: option ? option.id : "",
             // Changing the institution invalidates the chosen study program;
             // going back to the registered one restores the registered
-            // program, which is what the study program field then shows.
+            // program, which is what the study program field then shows. An
+            // institution whose type has no study programs keeps none.
             study_program_id:
-                option && isRegisteredInstitution(option.id)
+                option &&
+                isRegisteredInstitution(option.id) &&
+                usesStudyProgram(
+                    findInstitutionType(institutionTypes, option.institution_type),
+                )
                     ? (intern?.study_program_id ?? "")
                     : "",
         }));
@@ -120,21 +137,21 @@ export default function InternForm({
         setData("division_id", option ? option.id : "");
     };
 
-    // Quick-create a missing institution from the autocomplete, as a
-    // Perguruan Tinggi or a Sekolah (one row each). The created option, with
-    // its type, is returned so the Autocomplete selects it immediately (which
-    // also resets the study program via handleUniversity).
-    const institutionCreateActions: AutocompleteCreateAction[] = (
-        Object.keys(institutionTypeLabels) as InstitutionType[]
-    ).map((type) => ({
-        label: (name) =>
-            `Tambah "${name}" sebagai ${institutionTypeLabels[type]}`,
-        onCreate: (name) =>
-            postJson(route("admin.lookup.universities.store"), {
-                name,
-                institution_type: type,
-            }),
-    }));
+    // Quick-create a missing institution from the autocomplete, with one row
+    // per active institution type. The created option, with its type, is
+    // returned so the Autocomplete selects it immediately (which also resets
+    // the study program via handleUniversity).
+    const institutionCreateActions: AutocompleteCreateAction[] =
+        institutionTypes
+            .filter((type) => type.is_active)
+            .map((type) => ({
+                label: (name) => `Tambah "${name}" sebagai ${type.name}`,
+                onCreate: (name) =>
+                    postJson(route("admin.lookup.universities.store"), {
+                        name,
+                        institution_type: type.code,
+                    }),
+            }));
 
     // Quick-create a study program (or major) under the currently selected
     // institution. A study program must always belong to an institution.
@@ -362,42 +379,46 @@ export default function InternForm({
                         />
                         <InputError className="mt-2" message={errors.nim} />
                     </div>
-                    <div>
-                        <InputLabel
-                            htmlFor="study_program_id"
-                            value={programLabel}
-                        />
-                        <div className="mt-1">
-                            {/* A new institution starts the field afresh, so neither
-                                the text nor the suggestions of another
-                                institution's programs remain. */}
-                            <Autocomplete
-                                key={String(data.university_id)}
-                                id="study_program_id"
-                                url={route("admin.lookup.study-programs")}
-                                value={data.study_program_id}
-                                displayValue={
-                                    isRegisteredInstitution(data.university_id)
-                                        ? studyProgramDisplay
-                                        : ""
-                                }
-                                params={{ university_id: data.university_id }}
-                                disabled={!data.university_id}
-                                placeholder={
-                                    data.university_id
-                                        ? `Cari ${programNoun}...`
-                                        : "Pilih institusi pendidikan dahulu"
-                                }
-                                onSelect={handleStudyProgram}
-                                onCreate={createStudyProgram}
-                                createLabel={`Tambah ${programNoun}`}
+                    {/* Hidden when the institution's type has no study
+                        programs; the server then stores none. */}
+                    {showsStudyProgram && (
+                        <div>
+                            <InputLabel
+                                htmlFor="study_program_id"
+                                value={programLabel}
+                            />
+                            <div className="mt-1">
+                                {/* A new institution starts the field afresh, so neither
+                                    the text nor the suggestions of another
+                                    institution's programs remain. */}
+                                <Autocomplete
+                                    key={String(data.university_id)}
+                                    id="study_program_id"
+                                    url={route("admin.lookup.study-programs")}
+                                    value={data.study_program_id}
+                                    displayValue={
+                                        isRegisteredInstitution(data.university_id)
+                                            ? studyProgramDisplay
+                                            : ""
+                                    }
+                                    params={{ university_id: data.university_id }}
+                                    disabled={!data.university_id}
+                                    placeholder={
+                                        data.university_id
+                                            ? `Cari ${programNoun}...`
+                                            : "Pilih institusi pendidikan dahulu"
+                                    }
+                                    onSelect={handleStudyProgram}
+                                    onCreate={createStudyProgram}
+                                    createLabel={`Tambah ${programNoun}`}
+                                />
+                            </div>
+                            <InputError
+                                className="mt-2"
+                                message={errors.study_program_id}
                             />
                         </div>
-                        <InputError
-                            className="mt-2"
-                            message={errors.study_program_id}
-                        />
-                    </div>
+                    )}
                     <div>
                         <InputLabel htmlFor="division_id" value="Divisi" />
                         <div className="mt-1">

@@ -1,9 +1,15 @@
 import AuthenticatedLayout from "@/Layouts/AuthenticatedLayout";
-import { InternProgram } from "@/types";
+import { InstitutionTypeOption, InternProgram } from "@/types";
 import { Head } from "@inertiajs/react";
 import InternForm from "./InternForm";
 
-export default function Create({ programs }: { programs: InternProgram[] }) {
+export default function Create({
+    programs,
+    institutionTypes,
+}: {
+    programs: InternProgram[];
+    institutionTypes: InstitutionTypeOption[];
+}) {
     return (
         <AuthenticatedLayout
             header={
@@ -15,7 +21,10 @@ export default function Create({ programs }: { programs: InternProgram[] }) {
             <Head title="Tambah Peserta Magang" />
 
             <div className="rounded-xl border border-outline-variant bg-white p-6 shadow-sm sm:p-8">
-                <InternForm programs={programs} />
+                <InternForm
+                    programs={programs}
+                    institutionTypes={institutionTypes}
+                />
             </div>
         </AuthenticatedLayout>
     );

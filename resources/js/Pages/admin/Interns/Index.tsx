@@ -153,7 +153,8 @@ export default function Index({
             ),
         },
         {
-            header: "NIM/NISN",
+            // Participants of every institution type: the generic name.
+            header: "Nomor Identitas",
             cell: (intern) => intern.nim ?? "-",
         },
         {
@@ -335,7 +336,7 @@ export default function Index({
                                 htmlFor="search"
                                 className="mb-1 block text-xs font-medium text-on-surface-variant"
                             >
-                                Cari nama atau NIM/NISN
+                                Cari nama atau nomor identitas
                             </label>
                             <input
                                 id="search"

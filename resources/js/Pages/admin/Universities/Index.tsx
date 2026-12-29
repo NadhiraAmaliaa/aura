@@ -12,8 +12,8 @@ import StatusBadge from "@/Components/admin/StatusBadge";
 import TableCard from "@/Components/admin/TableCard";
 import TableFooter from "@/Components/admin/TableFooter";
 import AuthenticatedLayout from "@/Layouts/AuthenticatedLayout";
-import { institutionTypeLabels } from "@/lib/labels";
-import { InstitutionType, Paginated, University } from "@/types";
+import { findInstitutionType } from "@/lib/labels";
+import { InstitutionTypeOption, Paginated, University } from "@/types";
 import { Head, Link, router } from "@inertiajs/react";
 import { useState } from "react";
 import UniversityFormDialog from "./Partials/UniversityFormDialog";
@@ -36,9 +36,11 @@ interface Filters {
 
 export default function Index({
     universities,
+    institutionTypes,
     filters,
 }: {
     universities: Paginated<UniversityRow>;
+    institutionTypes: InstitutionTypeOption[];
     filters: Filters;
 }) {
     const [search, setSearch] = useState(filters.search ?? "");
@@ -77,6 +79,9 @@ export default function Index({
         setDeleteOpen(true);
     };
 
+    const typeOf = (university: UniversityRow) =>
+        findInstitutionType(institutionTypes, university.institution_type);
+
     const isUsed = (university: UniversityRow) =>
         university.all_interns_count > 0 || university.study_programs_count > 0;
 
@@ -92,23 +97,26 @@ export default function Index({
         {
             header: "Jenis Institusi",
             cell: (university) =>
-                university.institution_type
-                    ? institutionTypeLabels[university.institution_type]
-                    : "-",
+                typeOf(university)?.name ?? university.institution_type ?? "-",
         },
         {
             header: "Prodi/Jurusan",
             align: "center",
-            cell: (university) => (
-                <Link
-                    href={route("admin.study-programs.index", {
-                        university_id: university.id,
-                    })}
-                    className="font-semibold text-tertiary hover:underline"
-                >
-                    {university.study_programs_count}
-                </Link>
-            ),
+            // A type without study programs shows that instead of a count.
+            cell: (university) =>
+                typeOf(university)?.uses_study_program === false &&
+                university.study_programs_count === 0 ? (
+                    <StatusBadge tone="neutral">Tidak digunakan</StatusBadge>
+                ) : (
+                    <Link
+                        href={route("admin.study-programs.index", {
+                            university_id: university.id,
+                        })}
+                        className="font-semibold text-tertiary hover:underline"
+                    >
+                        {university.study_programs_count}
+                    </Link>
+                ),
         },
         {
             header: "Peserta",
@@ -157,6 +165,12 @@ export default function Index({
         <AuthenticatedLayout
             header={
                 <PageHeader title="Institusi Pendidikan">
+                    <ActionButton
+                        label="Kelola Jenis Institusi"
+                        icon="category"
+                        tone="blue"
+                        href={route("admin.universities.types.index")}
+                    />
                     <ActionButton label="Tambah" onClick={openCreate} />
                 </PageHeader>
             }
@@ -202,13 +216,11 @@ export default function Index({
                         className={filterControlClass}
                     >
                         <option value="">Semua</option>
-                        {(
-                            Object.keys(
-                                institutionTypeLabels,
-                            ) as InstitutionType[]
-                        ).map((value) => (
-                            <option key={value} value={value}>
-                                {institutionTypeLabels[value]}
+                        {institutionTypes.map((option) => (
+                            <option key={option.code} value={option.code}>
+                                {option.is_active
+                                    ? option.name
+                                    : `${option.name} (nonaktif)`}
                             </option>
                         ))}
                     </select>
@@ -250,6 +262,7 @@ export default function Index({
 
             <UniversityFormDialog
                 university={editing ?? undefined}
+                institutionTypes={institutionTypes}
                 open={formOpen}
                 onOpenChange={setFormOpen}
             />

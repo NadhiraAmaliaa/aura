@@ -4,6 +4,7 @@ use App\Http\Controllers\Admin\AttendanceController as AdminAttendanceController
 use App\Http\Controllers\Admin\AttendanceLocationController;
 use App\Http\Controllers\Admin\DashboardController as AdminDashboardController;
 use App\Http\Controllers\Admin\DivisionController;
+use App\Http\Controllers\Admin\InstitutionTypeController;
 use App\Http\Controllers\Admin\InternController;
 use App\Http\Controllers\Admin\InternProgramController;
 use App\Http\Controllers\Admin\LateArrivalNoticeAttachmentController;
@@ -68,6 +69,12 @@ Route::middleware(['auth', 'role:admin'])
             ->except(['show'])
             ->parameters(['intern-programs' => 'internProgram']);
         Route::resource('divisions', DivisionController::class)->except(['show']);
+        // Jenis Institusi: a sub-page of Institusi Pendidikan, named under
+        // universities.* so its menu entry stays active there.
+        Route::get('universities/types', [InstitutionTypeController::class, 'index'])->name('universities.types.index');
+        Route::post('universities/types', [InstitutionTypeController::class, 'store'])->name('universities.types.store');
+        Route::put('universities/types/{institutionType}', [InstitutionTypeController::class, 'update'])->name('universities.types.update');
+        Route::delete('universities/types/{institutionType}', [InstitutionTypeController::class, 'destroy'])->name('universities.types.destroy');
         Route::resource('universities', UniversityController::class)->except(['show']);
         Route::resource('study-programs', StudyProgramController::class)
             ->except(['show'])
@@ -79,6 +86,7 @@ Route::middleware(['auth', 'role:admin'])
 
         // Quick-create endpoints used by the autocomplete on the intern form.
         Route::post('/lookup/universities', [LookupController::class, 'storeUniversity'])->name('lookup.universities.store');
+        Route::post('/lookup/institution-types', [LookupController::class, 'storeInstitutionType'])->name('lookup.institution-types.store');
         Route::post('/lookup/study-programs', [LookupController::class, 'storeStudyProgram'])->name('lookup.study-programs.store');
         Route::post('/lookup/divisions', [LookupController::class, 'storeDivision'])->name('lookup.divisions.store');
 

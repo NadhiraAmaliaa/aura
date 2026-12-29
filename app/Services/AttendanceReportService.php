@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Models\Attendance;
 use App\Models\AttendanceLocation;
+use App\Models\InstitutionType;
 use App\Models\Intern;
 use App\Models\LateArrivalNotice;
 use App\Models\LeaveRequest;
@@ -182,7 +183,8 @@ class AttendanceReportService
         return Intern::query()
             ->withTrashed()
             ->whereHas('user')
-            ->with(['user', 'internProgram', 'divisionRef'])
+            // The institution's type names the identifier in the IDT dialog.
+            ->with(['user', 'internProgram', 'divisionRef', 'universityRef.type'])
             ->where(fn ($q) => $q->whereNull('start_date')->orWhere('start_date', '<=', $end->toDateString()))
             ->where(fn ($q) => $q->whereNull('end_date')->orWhere('end_date', '>=', $start->toDateString()))
             ->when($programId, fn ($q) => $q->where('intern_program_id', $programId))
@@ -392,6 +394,8 @@ class AttendanceReportService
                 'submitted_at' => $notice->created_at?->format('d-m-Y H:i:s'),
                 'has_attachment' => $notice->hasAttachment(),
                 'attachment_name' => $notice->attachment_name,
+                // One participant: their institution type's own name.
+                'identifier_label' => $intern->universityRef?->identifierLabel() ?? InstitutionType::GENERIC_IDENTIFIER_LABEL,
             ],
         ];
     }

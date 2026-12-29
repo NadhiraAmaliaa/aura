@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\StoreInternRequest;
 use App\Http\Requests\UpdateInternRequest;
 use App\Models\Division;
+use App\Models\InstitutionType;
 use App\Models\Intern;
 use App\Models\InternProgram;
 use App\Models\StudyProgram;
@@ -123,6 +124,7 @@ class InternController extends Controller
     {
         return Inertia::render('admin/Interns/Create', [
             'programs' => InternProgram::orderBy('name')->get(['id', 'name']),
+            'institutionTypes' => InstitutionType::formOptions(),
         ]);
     }
 
@@ -159,7 +161,8 @@ class InternController extends Controller
             abort(403, 'Unauthorized.');
         }
 
-        $intern->load(['user', 'internProgram', 'universityRef', 'studyProgram', 'divisionRef']);
+        // The institution's type names the identifier and the study program.
+        $intern->load(['user', 'internProgram', 'universityRef.type', 'studyProgram', 'divisionRef']);
 
         return Inertia::render('admin/Interns/Show', [
             'intern' => $intern,
@@ -176,6 +179,7 @@ class InternController extends Controller
         return Inertia::render('admin/Interns/Edit', [
             'intern' => $intern,
             'programs' => InternProgram::orderBy('name')->get(['id', 'name']),
+            'institutionTypes' => InstitutionType::formOptions(),
         ]);
     }
 
@@ -271,19 +275,23 @@ class InternController extends Controller
      * that read them keep working and historical records stay human-readable.
      * The stored status is a snapshot of the date-derived status.
      *
+     * The study program is absent from the validated data when the
+     * institution's type doesn't use study programs; the intern then stores
+     * none, whatever the form sent.
+     *
      * @param  array<string, mixed>  $data
      * @return array<string, mixed>
      */
     private function internAttributes(array $data): array
     {
         $university = University::find($data['university_id']);
-        $studyProgram = StudyProgram::find($data['study_program_id']);
+        $studyProgram = isset($data['study_program_id']) ? StudyProgram::find($data['study_program_id']) : null;
         $division = Division::find($data['division_id']);
 
         return [
             'intern_program_id' => $data['intern_program_id'],
             'university_id' => $data['university_id'],
-            'study_program_id' => $data['study_program_id'],
+            'study_program_id' => $studyProgram?->id,
             'division_id' => $data['division_id'],
             'nim' => $data['nim'],
             'university' => $university?->name,

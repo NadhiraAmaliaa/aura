@@ -28,7 +28,7 @@ const AttendanceChart = lazy(() => import("@/Components/AttendanceChart"));
 // Table columns, in the order ReportRow renders its cells. The empty-state row
 // spans this list, so the two cannot drift apart.
 const REPORT_HEADINGS = [
-    "NIM/NISN",
+    "Nomor Identitas",
     "Nama",
     "Tanggal",
     "Program Magang",
@@ -328,7 +328,7 @@ export default function Report({
                     <TableToolbar
                         search={tableSearch}
                         onSearchChange={handleSearchChange}
-                        searchPlaceholder="Cari nama, NIM/NISN, divisi..."
+                        searchPlaceholder="Cari nama, nomor identitas, divisi..."
                         perPage={tablePerPage}
                         onPerPageChange={handlePerPageChange}
                     />

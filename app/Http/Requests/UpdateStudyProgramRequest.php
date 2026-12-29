@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests;
 
+use App\Rules\InstitutionUsesStudyPrograms;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
@@ -25,7 +26,7 @@ class UpdateStudyProgramRequest extends FormRequest
         $studyProgram = $this->route('study_program');
 
         return [
-            'university_id' => ['required', 'integer', 'exists:universities,id'],
+            'university_id' => ['bail', 'required', 'integer', 'exists:universities,id', new InstitutionUsesStudyPrograms],
             'name' => [
                 'required',
                 'string',

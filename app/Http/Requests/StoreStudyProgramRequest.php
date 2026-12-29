@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests;
 
+use App\Rules\InstitutionUsesStudyPrograms;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
@@ -27,7 +28,7 @@ class StoreStudyProgramRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'university_id' => ['required', 'integer', 'exists:universities,id'],
+            'university_id' => ['bail', 'required', 'integer', 'exists:universities,id', new InstitutionUsesStudyPrograms],
             'name' => [
                 'required',
                 'string',

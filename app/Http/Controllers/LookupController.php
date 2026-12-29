@@ -2,9 +2,13 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Requests\InstitutionTypeRules;
 use App\Models\Division;
+use App\Models\InstitutionType;
 use App\Models\StudyProgram;
 use App\Models\University;
+use App\Rules\InstitutionTypeChoice;
+use App\Rules\InstitutionUsesStudyPrograms;
 use Illuminate\Http\Exceptions\HttpResponseException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -23,10 +27,10 @@ class LookupController extends Controller
      * field. Each suggestion carries its institution type so the forms can
      * label the identifier and the study program for it.
      *
-     * Public: also used on the login screen so interns can pick their
-     * university before authenticating. Only active universities are
-     * suggested; inactive ones stay available for existing intern records but
-     * cannot be picked for new entries.
+     * Only active universities are suggested; inactive ones stay available
+     * for existing intern records but cannot be picked for new entries. With
+     * uses_study_program=1 only institutions whose type uses study programs
+     * are suggested (the Program Studi/Jurusan form).
      */
     public function universities(Request $request): JsonResponse
     {
@@ -34,6 +38,10 @@ class LookupController extends Controller
 
         $universities = University::query()
             ->active()
+            ->when($request->boolean('uses_study_program'), fn ($query) => $query->whereIn(
+                'institution_type',
+                InstitutionType::query()->select('code')->where('uses_study_program', true)
+            ))
             ->search($term)
             ->orderBy('name')
             ->limit(self::LIMIT)
@@ -103,7 +111,7 @@ class LookupController extends Controller
      * autocomplete flow.
      *
      * Used by the intern form so an administrator can add a missing
-     * institution, as a Perguruan Tinggi or a Sekolah, without leaving the
+     * institution, of any active type (Jenis Institusi), without leaving the
      * page. Returns the created record, with its type, so the frontend can
      * select it immediately.
      */
@@ -111,12 +119,12 @@ class LookupController extends Controller
     {
         $validated = $this->validateQuickCreate($request, [
             'name' => ['required', 'string', 'max:255', Rule::unique('universities', 'name')],
-            'institution_type' => ['required', 'string', Rule::in(University::TYPES)],
+            'institution_type' => ['bail', 'required', 'string', new InstitutionTypeChoice],
         ], [
             'name.required' => 'Nama institusi pendidikan wajib diisi.',
             'name.unique' => 'Institusi pendidikan tersebut sudah terdaftar.',
             'institution_type.required' => 'Jenis institusi wajib dipilih.',
-            'institution_type.in' => 'Jenis institusi tidak valid.',
+            'institution_type.string' => 'Jenis institusi tidak valid.',
         ]);
 
         $university = University::create([
@@ -133,15 +141,37 @@ class LookupController extends Controller
     }
 
     /**
+     * Quick-create an institution type (Jenis Institusi) from the "+" in the
+     * Institusi Pendidikan dialog. It is created active, with a code made
+     * from its name, and returned so the dialog can select it at once.
+     */
+    public function storeInstitutionType(Request $request): JsonResponse
+    {
+        $request->merge(InstitutionTypeRules::normalise($request->all(), creating: true));
+
+        $validated = $this->validateQuickCreate(
+            $request,
+            InstitutionTypeRules::rules(),
+            InstitutionTypeRules::messages(),
+        );
+
+        $type = InstitutionType::query()->create([...$validated, 'is_active' => true]);
+
+        return response()->json($type->only([
+            'id', 'code', 'name', 'identifier_label', 'uses_study_program', 'study_program_label', 'is_active', 'is_system',
+        ]), 201);
+    }
+
+    /**
      * Quick-create a study program (Program Studi, or Jurusan at a school)
      * under an institution from the autocomplete flow. It must always belong
-     * to an institution, and its name is unique within that institution, as
-     * on the master data page.
+     * to an institution whose type uses study programs, and its name is
+     * unique within that institution, as on the master data page.
      */
     public function storeStudyProgram(Request $request): JsonResponse
     {
         $validated = $this->validateQuickCreate($request, [
-            'university_id' => ['required', 'integer', 'exists:universities,id'],
+            'university_id' => ['bail', 'required', 'integer', 'exists:universities,id', new InstitutionUsesStudyPrograms],
             'name' => [
                 'required',
                 'string',

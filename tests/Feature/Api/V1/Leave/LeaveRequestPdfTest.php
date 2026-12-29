@@ -130,13 +130,13 @@ class LeaveRequestPdfTest extends TestCase
         $this->assertMatchesRegularExpression('~<td class="label">NIM</td><td class="colon">:</td>\s*<td>21/473857/PA/20504</td>~', $html);
     }
 
-    public function test_letter_of_an_archived_intern_still_renders_with_both_names(): void
+    public function test_letter_of_an_archived_intern_still_renders_with_the_generic_name(): void
     {
         // The archived intern is not found through the user (the documented,
         // deferred archived-participant leave issue), so the letter keeps its
-        // placeholder and names both identifiers.
+        // placeholder and the generic name of the identifier.
         $html = $this->letterHtmlAt(University::factory()->school()->create(), '0012345678', archived: true);
 
-        $this->assertStringContainsString('<td class="label">NIM/NISN</td>', $html);
+        $this->assertStringContainsString('<td class="label">Nomor Identitas</td>', $html);
     }
 }

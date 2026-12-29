@@ -118,8 +118,8 @@ class LeaveRequestController extends Controller
      */
     public function show(Request $request, LeaveRequest $leaveRequest): Response
     {
-        // The institution names the identifier (NIM or NISN) on the page.
-        $leaveRequest->load(['user.intern.internProgram', 'user.intern.universityRef', 'approver']);
+        // The institution's type names the identifier on the page.
+        $leaveRequest->load(['user.intern.internProgram', 'user.intern.universityRef.type', 'approver']);
 
         // Supervisors may only open leave requests from their own division.
         if ($request->user()->isSupervisor()

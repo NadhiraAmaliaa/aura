@@ -2,18 +2,26 @@
 
 namespace App\Http\Requests\Concerns;
 
+use App\Models\InstitutionType;
 use App\Models\University;
 use Illuminate\Validation\Rule;
 
 /**
- * The intern's identifier (the `nim` field) follows the selected education
- * institution: a Perguruan Tinggi uses a NIM (any characters, at most 50) and
- * a Sekolah uses a NISN (exactly 10 digits, kept as text so leading zeros
- * stay). Either way it is unique within the institution, archived interns
- * included, and it is also the intern's username.
+ * The intern's identifier (the `nim` field) and study program follow the
+ * selected education institution's type (Jenis Institusi):
  *
- * Without a valid institution the NIM rules apply; the institution itself is
- * validated separately.
+ * - The identifier is named by the type (NIM, NISN, Nomor Pekerja, ...). At a
+ *   Sekolah it is a NISN of exactly 10 digits; at every other type, Perguruan
+ *   Tinggi included, it is any text of at most 50 characters. It is kept as
+ *   text, so leading zeros stay. Either way it is unique within the
+ *   institution, archived interns included, and it is also the intern's
+ *   username.
+ * - When the type uses study programs, the study program is required and must
+ *   belong to the institution. When it doesn't, the field is left out and the
+ *   intern stores none.
+ *
+ * Without a valid institution the identifier is called "Nomor Identitas" and
+ * the earlier rules apply; the institution itself is validated separately.
  */
 trait ValidatesInternIdentifier
 {
@@ -22,14 +30,15 @@ trait ValidatesInternIdentifier
     private bool $selectedInstitutionResolved = false;
 
     /**
-     * The institution chosen in the request, or null when there is none.
+     * The institution chosen in the request, with its type, or null when
+     * there is none.
      */
     protected function selectedInstitution(): ?University
     {
         if (! $this->selectedInstitutionResolved) {
             $this->selectedInstitutionResolved = true;
             $id = $this->integer('university_id');
-            $this->selectedInstitution = $id > 0 ? University::query()->find($id) : null;
+            $this->selectedInstitution = $id > 0 ? University::query()->with('type')->find($id) : null;
         }
 
         return $this->selectedInstitution;
@@ -56,19 +65,44 @@ trait ValidatesInternIdentifier
     }
 
     /**
-     * NIM or NISN for the chosen institution, "NIM/NISN" without one.
+     * Rules for the study program: required and belonging to the chosen
+     * institution, or left out when the institution's type doesn't use study
+     * programs.
+     *
+     * @return array<int, mixed>
      */
-    protected function identifierLabel(): string
+    protected function studyProgramRules(): array
     {
-        return $this->selectedInstitution()?->identifierLabel() ?? 'NIM/NISN';
+        if (! ($this->selectedInstitution()?->usesStudyProgram() ?? true)) {
+            return ['exclude'];
+        }
+
+        return [
+            'required',
+            'integer',
+            Rule::exists('study_programs', 'id')->where(function ($query) {
+                // The study program must belong to the chosen institution.
+                $query->where('university_id', $this->integer('university_id'));
+            }),
+        ];
     }
 
     /**
-     * Program Studi or Jurusan for the chosen institution, both without one.
+     * The identifier's name at the chosen institution, "Nomor Identitas"
+     * without one.
+     */
+    protected function identifierLabel(): string
+    {
+        return $this->selectedInstitution()?->identifierLabel() ?? InstitutionType::GENERIC_IDENTIFIER_LABEL;
+    }
+
+    /**
+     * The study program's name at the chosen institution, both names without
+     * one.
      */
     protected function studyProgramLabel(): string
     {
-        return $this->selectedInstitution()?->studyProgramLabel() ?? 'Program Studi/Jurusan';
+        return $this->selectedInstitution()?->studyProgramLabel() ?? InstitutionType::GENERIC_STUDY_PROGRAM_LABEL;
     }
 
     /**
@@ -80,7 +114,7 @@ trait ValidatesInternIdentifier
     {
         return [
             'nim.unique' => $this->identifierLabel().' tersebut sudah terdaftar pada institusi pendidikan yang dipilih.',
-            'nim.digits' => 'NISN harus terdiri dari tepat 10 digit angka.',
+            'nim.digits' => $this->identifierLabel().' harus terdiri dari tepat 10 digit angka.',
             'study_program_id.exists' => ucfirst(mb_strtolower($this->studyProgramLabel())).' tidak valid untuk institusi pendidikan yang dipilih.',
         ];
     }
